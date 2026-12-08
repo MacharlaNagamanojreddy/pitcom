@@ -424,7 +424,6 @@ def _classify(T, drivers, grid, classified, progress, finish_t, retire_t, L, lap
     def time_at(code, p):
         return np.interp(p, progress[code], T, left=np.nan, right=np.nan)
 
-    order_cache = None
     for i, t in enumerate(T):
         if t < GRID_HOLD_S:
             order = sorted(codes, key=lambda c: grid.get(c, 99))
