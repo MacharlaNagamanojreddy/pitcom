@@ -137,6 +137,15 @@ export default function Ghost({ data, slug }: { data: SessionData; slug: string 
                     yFmt={(v) => `${v.toFixed(0)}%`} xFmt={km} />
                 </div>
                 <div>
+                  <h3 className="section-title mt-4">Brake</h3>
+                  <LineChart height={110} marker={markD} onHoverX={setHoverD} yMin={0} yMax={1} step
+                    series={[
+                      { name: g.a.driver, color: colA, xs: dist, ys: g.brake_a, width: 1.4 },
+                      { name: g.b.driver, color: colB, xs: dist, ys: g.brake_b, width: 1.4 },
+                    ]}
+                    yFmt={(v) => (v < 0.25 ? "off" : v > 0.75 ? "on" : "")} xFmt={km} />
+                </div>
+                <div className="col-span-2">
                   <h3 className="section-title mt-4">Gear</h3>
                   <LineChart height={110} marker={markD} onHoverX={setHoverD} yMin={1} yMax={8} step
                     series={[
@@ -149,7 +158,8 @@ export default function Ghost({ data, slug }: { data: SessionData; slug: string 
             </section>
           </div>
 
-          <section className="panel">
+          {g.corners.length > 0 && <CornerTable g={g} colA={colA} colB={colB} onHover={setHoverD} />}
+          <section className="panel mt-3.5">
             <h3 className="section-title">Mini-sectors</h3>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(78px,1fr))] gap-1.5">
               {g.mini_sectors.map((m, i) => {
@@ -167,6 +177,38 @@ export default function Ghost({ data, slug }: { data: SessionData; slug: string 
         </>
       )}
     </div>
+  );
+}
+
+/** Who gains where, with speeds and braking points. */
+function CornerTable({ g, colA, colB, onHover }: { g: GhostData; colA: string; colB: string; onHover: (d: number | null) => void }) {
+  const most = Math.max(0.02, ...g.corners.map((c) => Math.abs(c.gain)));
+  const A = g.a.driver, B = g.b.driver;
+  const best = [...g.corners].sort((x, y) => Math.abs(y.gain) - Math.abs(x.gain))[0];
+  return (
+    <section className="panel">
+      <h3 className="section-title mb-1">Corner by corner</h3>
+      <p className="mb-4 text-sm text-muted">The biggest difference is at turn {best.name}, where {best.gain > 0 ? A : B} gains {Math.abs(best.gain).toFixed(3)}s. Braking points come from data sampled about four times a second, so they're good to 10 or 20 metres.</p>
+      <table className="w-full text-[14px]">
+        <thead><tr className="text-[13px] text-muted"><th className="pb-2 text-left font-medium">Turn</th><th className="pb-2 font-medium">Time gained</th><th className="pb-2 text-right font-medium">Slowest {A}</th><th className="pb-2 text-right font-medium">Slowest {B}</th><th className="pb-2 text-right font-medium">Brakes {A}</th><th className="pb-2 text-right font-medium">Brakes {B}</th></tr></thead>
+        <tbody>
+          {g.corners.map((c) => (
+            <tr key={c.name} className="border-t border-white/[0.06] hover:bg-white/[0.04]" onMouseEnter={() => onHover(c.at_m)} onMouseLeave={() => onHover(null)}>
+              <td className="py-1.5 font-display text-lg font-bold">{c.name}</td>
+              <td className="py-1.5">
+                <div className="relative mx-auto h-6 max-w-[420px]" title={`${c.gain > 0 ? A : B} gains ${Math.abs(c.gain).toFixed(3)}s`}>
+                  <i className="absolute inset-y-0 left-1/2 w-px bg-white/25" />
+                  <i className="absolute inset-y-1 rounded-sm" style={c.gain > 0 ? { right: "50%", width: `${(c.gain / most) * 38}%`, background: colA } : { left: "50%", width: `${(-c.gain / most) * 38}%`, background: colB }} />
+                  <span className="num absolute top-0.5 text-[13px]" style={c.gain > 0 ? { right: `calc(50% + ${(c.gain / most) * 38}% + 8px)` } : { left: `calc(50% + ${(-c.gain / most) * 38}% + 8px)` }}>{Math.abs(c.gain).toFixed(3)}</span>
+                </div>
+              </td>
+              <td className="num py-1.5 text-right">{c.min_a} km/h</td><td className="num py-1.5 text-right">{c.min_b} km/h</td>
+              <td className="num py-1.5 text-right text-white/75">{c.brake_a != null ? `${c.brake_a} m` : "–"}</td><td className="num py-1.5 text-right text-white/75">{c.brake_b != null ? `${c.brake_b} m` : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

@@ -18,7 +18,6 @@ import webbrowser
 
 def _serve(args):
     import uvicorn
-    from pitwall import config
     if args.offline:
         import os
         os.environ["PITWALL_OFFLINE"] = "1"

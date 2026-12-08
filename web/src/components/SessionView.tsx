@@ -6,15 +6,17 @@ import type { SessionData } from "../lib/types";
 import Analysis from "./Analysis";
 import Ghost from "./Ghost";
 import BattleView from "./BattleView";
+import Report from "./Report";
 import Replay, { type Watch } from "./Replay";
 import StrategyLab from "./StrategyLab";
 
 const TABS = [
+  { id: "report", label: "Report", raceOnly: true },
   { id: "replay", label: "Replay" },
   { id: "analysis", label: "Laps & tyres" },
   { id: "strategy", label: "Strategy lab", raceOnly: true },
   { id: "battle", label: "Battle", raceOnly: true },
-  { id: "ghost", label: "Ghost lap" },
+  { id: "ghost", label: "Telemetry" },
 ];
 
 export default function SessionView({ slug, tab: wantedTab, at, status }: { slug: string; tab: string; at: number | null; status: AppStatus | null }) {
@@ -66,6 +68,7 @@ export default function SessionView({ slug, tab: wantedTab, at, status }: { slug
       </div>
       {tab === "analysis" && <Analysis data={data} />}
       {tab === "strategy" && data.meta.race && <StrategyLab data={data} slug={slug} />}
+      {tab === "report" && data.meta.race && <Report data={data} slug={slug} />}
       {tab === "battle" && data.meta.race && <BattleView data={data} onWatch={(pair, t) => { setWatch((w) => ({ pair, t, n: (w?.n ?? 0) + 1 })); location.hash = `#/s/${slug}/replay`; }} />}
       {tab === "ghost" && <Ghost data={data} slug={slug} />}
     </div>

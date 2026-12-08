@@ -2,6 +2,7 @@ import { Component, useCallback, useEffect, useState, type ReactNode } from "rea
 import Logo from "./components/Logo";
 import Intro from "./components/Intro";
 import HomeDash from "./components/HomeDash";
+import Model from "./components/Model";
 import Replays from "./components/Replays";
 import Schedule from "./components/Schedule";
 import Standings from "./components/Standings";
@@ -61,9 +62,9 @@ export default function App() {
 
   const m = hash.match(/^#\/s\/([\w-]+)(?:\/(\w+))?(?:\/(-?\d+))?/);
   const route = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const page = m ? "session" : route === "" ? "home" : ["settings", "schedule", "standings", "replays"].includes(route) ? route : "missing";
+  const page = m ? "session" : route === "" ? "home" : ["settings", "schedule", "standings", "replays", "model"].includes(route) ? route : "missing";
   useEffect(() => {
-    const names: Record<string, string> = { settings: "Settings", schedule: "Schedule", standings: "Standings", replays: "Replays", missing: "Not found" };
+    const names: Record<string, string> = { settings: "Settings", schedule: "Schedule", standings: "Standings", replays: "Races", missing: "Not found", model: "Model accuracy" };
     if (page !== "session") document.title = names[page] ? `${names[page]} · Pitcom` : "Pitcom";
   }, [page]);
 
@@ -87,12 +88,13 @@ export default function App() {
         </div>
       </header>
       <ErrorBoundary resetKey={hash}>
-        {page === "session" && m && <SessionView key={m[1]} slug={m[1]} tab={m[2] ?? "replay"} at={m[3] != null ? +m[3] : null} status={status} />}
+        {page === "session" && m && <SessionView key={m[1]} slug={m[1]} tab={m[2] ?? "report"} at={m[3] != null ? +m[3] : null} status={status} />}
         {page === "settings" && <Settings onChange={refresh} />}
         {page === "home" && <HomeDash status={status} />}
         {page === "schedule" && <Schedule />}
         {page === "standings" && <Standings />}
         {page === "replays" && <Replays />}
+        {page === "model" && <Model />}
         {page === "missing" && <NotFound />}
       </ErrorBoundary>
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
@@ -100,15 +102,15 @@ export default function App() {
   );
 }
 
-const NAV: [string, string][] = [["home", "Home"], ["schedule", "Schedule"], ["replays", "Replays"], ["standings", "Standings"]];
+const NAV: [string, string][] = [["home", "Home"], ["schedule", "Schedule"], ["replays", "Races"], ["standings", "Standings"], ["model", "Model"]];
 
 function NavPills({ page }: { page: string }) {
   const idx = NAV.findIndex(([p]) => p === page || (page === "session" && p === "replays"));
   return (
-    <nav className="relative grid grid-cols-4 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10">
+    <nav className="relative grid grid-cols-5 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10">
       {idx >= 0 && (
         <span className="absolute inset-y-1 rounded-full bg-white/10 ring-1 ring-white/10 transition-all duration-300 ease-out"
-          style={{ left: `calc(${idx * 25}% + 4px)`, width: "calc(25% - 8px)" }} />
+          style={{ left: `calc(${idx * 20}% + 4px)`, width: "calc(20% - 8px)" }} />
       )}
       {NAV.map(([p, l], i) => (
         <a key={p} href={p === "home" ? "#/" : `#/${p}`}

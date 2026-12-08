@@ -63,7 +63,7 @@ export default function HomeDash({ status }: { status: AppStatus | null }) {
         )}
 
         <section>
-          <SectionHead title="Watch" sub="Race replays" href="#/replays" link="All replays" />
+          <SectionHead title="Race reports" sub="Who was really quickest, and why they won" href="#/replays" link="All races" />
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {home.last && !home.library.some((l) => l.slug === home.last!.slug) && <GetReplay ev={home.last} signedIn={!!status?.f1tv} />}
             {home.library.slice(0, 5).map((s, i) => <ReplayCard key={s.slug} s={s} i={i} />)}

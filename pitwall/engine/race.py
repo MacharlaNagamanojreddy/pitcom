@@ -441,7 +441,6 @@ def _classify(T, drivers, grid, classified, progress, finish_t, retire_t, L, lap
             order = done + running + retired
         for k, c in enumerate(order):
             pos[c][i] = k + 1
-        order_cache = order
 
         # Gaps: timing-loop gap to the car in P1, in tenths of a second.
         if t >= GRID_HOLD_S:

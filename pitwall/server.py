@@ -37,7 +37,7 @@ def reset_engineer():
 def _require(slug: str) -> dict:
     try:
         store.parse_slug(slug)
-    except ValueError as e:
+    except ValueError:
         raise HTTPException(404, "Session not found")
     if not store.exists(slug):
         raise HTTPException(404, "Session not found")
@@ -237,6 +237,26 @@ def session_moments(slug: str):
     return {"moments": moments(_require(slug))}
 
 
+@app.get("/api/sessions/{slug}/report")
+def session_report(slug: str):
+    """Pace, strategy and model checks for a race."""
+    from pitwall.analytics.report import race_report
+    try:
+        return race_report(_require(slug))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/model/accuracy")
+def model_accuracy():
+    """How the strategy model did on races it hadn't seen."""
+    from pitwall.analytics.report import accuracy
+    report = accuracy()
+    if report is None:
+        raise HTTPException(404, "The model hasn't been tested yet")
+    return report
+
+
 # --------------------------------------------------------------------------- sharing
 
 def _from_app(request: Request):
@@ -352,13 +372,15 @@ def ghost(slug: str, a: str, b: str, lap_a: Optional[str] = None, lap_b: Optiona
         s = store.fastf1_session(slug)
     except Exception as e:
         raise _telemetry_error(e)
-    rotation = 0.0
+    rotation, corners = 0.0, []
     try:
-        rotation = float(s.get_circuit_info().rotation)
+        info = s.get_circuit_info()
+        rotation = float(info.rotation)
+        corners = [(f"{int(r['Number'])}{r['Letter'] or ''}", float(r["Distance"])) for _, r in info.corners.iterrows()]
     except Exception:
         pass
     try:
-        return compare(s, a, b, lap_a, lap_b, rotation)
+        return compare(s, a, b, lap_a, lap_b, rotation, corners)
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception as e:

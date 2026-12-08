@@ -40,6 +40,7 @@ pyinstaller --noconfirm --clean --windowed \
   --add-data "pitwall/static:pitwall/static" \
   "${SAMPLES[@]}" \
   --add-binary "build/clipwriter:." \
+  --add-data "pitwall/analytics/accuracy.json:pitwall/analytics" \
   --collect-all fastf1 \
   --collect-submodules uvicorn \
   --collect-submodules pitwall \

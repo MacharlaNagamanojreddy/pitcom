@@ -1,108 +1,108 @@
 # Pitcom
 
-Replay any Formula 1 session in your browser, with an AI race engineer, a strategy simulator and ghost-lap comparisons.
+Formula 1 race analysis for the Mac, built on a strategy model that's tested against real races.
 
-Pitcom is a brand-new app. It reads real timing data with [FastF1](https://docs.fastf1.dev), turns each session into a compact replay file, and serves a web app on your own computer.
+After a Grand Prix, the result tells you who won. Pitcom tells you why: who was really quickest once fuel and tyres are evened out, where the strategy was won or lost, and where each driver gained time.
 
-## What it does
+![The race report for Abu Dhabi 2026](docs/images/report.png)
 
-- **Replay** races, sprints, qualifying and practice. You get a live track map, a timing tower with gaps, intervals and tyres, flags and Safety Cars, weather, race control messages, and playback from 0.5× to 64×. Click any car to follow it.
-- **Driver telemetry**: speed, gear, throttle, brake, RPM and DRS for the car you follow.
-- **AI race engineer** (Claude): live radio calls as you watch, answers to questions such as "who should pit next?", and a race recap. Without a Claude sign-in it still answers from the data.
-- **Laps & tyres**: lap time chart, position chart, tyre stints for the whole field, and a best-lap and sector table for qualifying and practice.
-- **Strategy lab**: change any driver's pit stops and tyres, then see the time gained or lost and where they would have finished. The tyre model is fitted on that race's own laps, and it also lists the best 1-stop and 2-stop plans it found.
-- **Ghost lap**: put any two laps head to head. You get both cars driving the lap, the running gap, speed, throttle and gear traces, and mini-sectors coloured by who was faster.
-- **Correct leaderboard**: it uses the grid order at the start and the official order at the finish. Retired cars are ranked by distance covered, and gaps are timed the way the timing loops time them.
+## Case study
 
-## Mac app
+**The problem.** Lap times mislead. A car gets faster as it burns fuel and slower as its tyres wear, so the quickest lap rarely belongs to the quickest car. Teams also have to decide when to stop for tyres before they know how the race will go.
 
-Build a double-click **Pitcom.app** (and a `.dmg` installer) on your Mac:
+**The approach.** Each lap time is split into four parts:
 
-```bash
-cd f1-pitwall
-./scripts/build_mac.sh
+```
+lap time = car + tyre + wear × tyre age + fuel × lap
 ```
 
-It takes a few minutes and puts `Pitcom.app` and `Pitcom.dmg` in `dist/`. Drag the app to Applications. The first time you open it, macOS may say it's from an unidentified developer: right-click the app, choose **Open**, then **Open** again.
+One robust, bounded least-squares fit covers the whole field, with weak priors. Physics is built in as constraints: a softer tyre can't be slower when new, and wear can't make a car faster. Laps spoiled by traffic are down-weighted.
 
-The app keeps its data in `~/Library/Application Support/Pitcom` and comes with two sample sessions. Sign in to F1 TV and add a Claude API key under **Settings** inside the app; no terminal needed.
+**Does it work?** It was tested on 42 dry races from 2025 and 2026. At 30%, 50% and 70% of each race, it sees every lap so far and nothing after, then predicts the next 15.
 
-## Setup (run from source)
+| Average error, in seconds | Pitcom | Average of last 3 laps | Repeat the last lap |
+|---|---|---|---|
+| After a pit stop (7,639 laps) | **0.68** | 1.35 | 1.40 |
+| On the same tyres (22,495 laps) | **0.58** | 0.60 | 0.58 |
+| All 30,134 laps | **0.60** | 0.79 | 0.79 |
 
-Needs Python 3.10 or newer.
+That's 23.6% less error than the recent average (95% range: 19.1% to 27.7%, resampling whole races). Its 80% prediction range holds 78.5% of laps.
+
+![Model accuracy](docs/images/model.png)
+
+**What I learned**
+
+- *The model earns its keep after a pit stop.* On unchanged tyres, testing showed the formula didn't improve on recent laps, so the forecast uses those instead.
+- *Choosing the pit lap is harder than predicting lap times.* The model lands within three laps of the real stop 34% of the time, and within five 55% of the time. It plans each car alone, while teams react to rivals.
+- *It's easy to fool yourself.* Settings are tuned on 2024 only, and a test proves that changing the future doesn't change a forecast.
+
+**Limits.** Only three 2024 races were available for tuning. The same-tyre forecast was revised after seeing early test results, so expect slightly worse numbers on future races. Rain, traffic and rivals aren't modelled.
+
+## What's in it
+
+- **Report:** what decided the race, pace rankings with ranges, strategy, and a check on the model's own forecast
+- **Model:** the full accuracy results, with method and limits
+- **Strategy lab:** change any driver's stops and see what would have happened
+- **Telemetry:** two laps compared, with a corner-by-corner table
+- **Battle:** the gap between any two drivers, lap by lap
+- **Replay:** the whole race on a live map, with key moments and an AI engineer
+- Share cards and highlight videos
+
+![The strategy lab](docs/images/strategy.png)
+
+## How it's built
+
+```mermaid
+flowchart LR
+    F1[F1 live timing] --> FF[FastF1]
+    FF --> P[Processing<br/>pitwall/engine]
+    P --> J[(Session files)]
+    J --> A[Analysis<br/>pitwall/analytics]
+    J --> S[Strategy model<br/>engine/strategy.py]
+    S --> A
+    A --> API[FastAPI server]
+    API --> UI[React and TypeScript]
+    UI --> W[Mac window]
+    API --> C[Claude, optional]
+```
+
+| Where | What |
+|---|---|
+| `pitwall/engine` | Turns raw timing into a race: positions, gaps, events, strategy |
+| `pitwall/analytics` | Pace, forecasts, backtest, corner comparison, reports |
+| `pitwall/server.py` | The API. Run it and open `/docs` for interactive documentation |
+| `web/src` | The interface |
+| `tests` | Tests, including the model's maths on made-up races with known answers |
+
+**Trade-offs.** Everything runs on your Mac: no accounts, hosting or running costs, at the price of a 75 MB app. Sessions are plain JSON files rather than a database, because each is written once and only read after that.
+
+## Run it
+
+Needs Python 3.10+ and Node 22+.
 
 ```bash
-cd f1-pitwall
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
-```
-
-The web front end is already built into `pitwall/static`, so you don't need Node.
-
-### Timing data (F1TV)
-
-FastF1 needs an F1TV account for live-timing telemetry. Sign in under **Settings** in the app, or once from the terminal:
-
-```bash
-pitwall login
-```
-
-### AI engineer (optional)
-
-Paste a Claude API key under **Settings**, or:
-
-```bash
-ant auth login        # or: export ANTHROPIC_API_KEY=...
-```
-
-It uses `claude-opus-5-5` by default. Set `PITWALL_MODEL` to change that.
-
-## Run
-
-```bash
+pip install -e ".[dev]"
+(cd web && npm ci && npm run build)
 pitwall
 ```
 
-This opens http://localhost:8765. Pick any session from the season calendar and Pitcom downloads and processes it. A race takes a minute or two the first time and opens instantly after that.
-
-You can also process sessions ahead of time:
+Build the Mac app (Apple silicon, macOS 14+, Xcode tools):
 
 ```bash
-pitwall prepare 2026 7 R      # year, round, session (R, S, Q, SQ, FP1, FP2, FP3)
+./scripts/build_mac.sh
 ```
 
-To work only from data you've already downloaded, run `pitwall --offline`.
-
-Settings (environment variables): `PITWALL_DATA_DIR` (processed sessions, default `./data`), `PITWALL_FASTF1_CACHE` (default `./.fastf1-cache`), `PITWALL_OFFLINE=1`, `PITWALL_MODEL`.
-
-## Keyboard
-
-| Key | Action |
-| --- | --- |
-| Space | Play / pause |
-| ← / → | Back / forward 10 s (Shift: 60 s) |
-| ↑ / ↓ | Faster / slower |
-| Esc | Stop following a car |
-
-## Developing
+Run the checks:
 
 ```bash
-pip install -e ".[dev]"
-pytest                       # engine and API tests (use the processed 2026 Barcelona race when present)
-
-cd web
-npm install
-npm run dev                  # front end with hot reload, proxies /api to port 8765
-npm run build                # writes to pitwall/static
+ruff check pitwall tests scripts && mypy && pytest -q
 ```
 
-Layout:
-
-- `pitwall/engine/`: session loading, the replay builder (positions, gaps, classification), event detection, the strategy model and ghost laps.
-- `pitwall/ai/`: the AI race engineer.
-- `pitwall/server.py`: the FastAPI app.
-- `web/`: the React and TypeScript front end.
+Downloading new sessions needs an F1 TV account. The AI engineer needs a Claude API key. Both go in the app's Settings, and both are optional.
 
 ## Credits
 
-Pitcom uses FastF1 for data. It is unofficial and not associated with Formula 1 companies. F1, FORMULA ONE and related marks are trademarks of Formula One Licensing B.V.
+Timing data through [FastF1](https://docs.fastf1.dev). Circuit outlines from [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT).
+
+Pitcom is an unofficial fan project. It isn't associated with Formula 1 or the FIA. F1 and related marks belong to Formula One Licensing B.V.
