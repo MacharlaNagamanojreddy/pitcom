@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { AppStatus } from "../App";
-import { useCountUp, useNow } from "../lib/anim";
+import { useNow } from "../lib/anim";
 import { api } from "../lib/api";
 import { cn } from "../lib/cn";
 import { flag } from "../lib/flags";
@@ -103,7 +103,6 @@ function ChampionHero({ home }: { home: HomeData }) {
   const champ = home.standings.drivers[0];
   const second = home.standings.drivers[1];
   const y = home.standings_year;
-  const pts = useCountUp(champ?.points ?? 0, 1500, 300);
   if (!champ) {
     return (
       <HeroFrame color="#e10600" word={String(home.year)}>
@@ -131,7 +130,7 @@ function ChampionHero({ home }: { home: HomeData }) {
           <span className="block text-[92px] font-black tracking-[-0.02em] uppercase">{champ.last}</span>
         </h1>
         <div className="reveal mt-6 flex items-end gap-10" style={{ animationDelay: "160ms" }}>
-          <Stat v={Math.round(pts)} l="points" />
+          <Stat v={champ.points} l="points" />
           <Stat v={champ.wins} l="wins" />
           {second && <Stat v={`+${champ.points - second.points}`} l={`over ${second.last}`} />}
         </div>
@@ -229,7 +228,6 @@ export function DriverCard(p: { d: DriverStanding; year: number; i: number; lead
 
 function PhotoCard({ d, year, i, leader }: { d: DriverStanding; year: number; i: number; leader: number }) {
   const color = teamColor(d.team);
-  const pts = useCountUp(d.points, 1200, 200 + i * 100);
   return (
     <a href="#/standings" className="reveal zoom group relative block h-[440px] overflow-hidden rounded-[22px] no-underline ring-1 ring-white/10" style={{ ...teamBackdrop(color), animationDelay: `${i * 90}ms` }}>
       <div className="carbon absolute inset-0" />
@@ -243,7 +241,7 @@ function PhotoCard({ d, year, i, leader }: { d: DriverStanding; year: number; i:
         <div className="truncate font-display text-[30px] leading-none font-bold">{d.last}</div>
         <div className="mt-3 flex items-baseline justify-between">
           <span className="text-sm text-white/60">{teamShort(d.team)}</span>
-          <span className="text-sm text-white/70"><b className="font-display text-2xl text-white tabular-nums">{Math.round(pts)}</b> pts</span>
+          <span className="text-sm text-white/70"><b className="font-display text-2xl text-white tabular-nums">{d.points}</b> pts</span>
         </div>
         <div className="mt-2 h-[3px] rounded-full bg-white/15"><div className="bar-grow h-full rounded-full" style={{ width: `${(d.points / Math.max(1, leader)) * 100}%`, background: color }} /></div>
       </div>
@@ -253,7 +251,6 @@ function PhotoCard({ d, year, i, leader }: { d: DriverStanding; year: number; i:
 
 export function TeamCard({ c, year, i }: { c: TeamStanding; year: number; i: number }) {
   const color = teamColor(c.team);
-  const pts = useCountUp(c.points, 1200, 200 + i * 100);
   return (
     <a href="#/standings" className={cn("reveal group relative block overflow-hidden rounded-[22px] no-underline ring-1 ring-white/10", teamPic(c.team, year, "car") ? "h-[250px]" : "h-[108px]")} style={{ ...teamBackdrop(color, 120), animationDelay: `${i * 90}ms` }}>
       <div className="carbon absolute inset-0" />
@@ -262,7 +259,7 @@ export function TeamCard({ c, year, i }: { c: TeamStanding; year: number; i: num
           <span className="font-display text-[54px] leading-none font-black">{c.pos}</span>
           <div>
             <div className="font-display text-2xl leading-tight font-bold">{teamShort(c.team)}</div>
-            <div className="text-sm text-white/65"><b className="text-white tabular-nums">{Math.round(pts)}</b> points, {c.wins} {c.wins === 1 ? "win" : "wins"}</div>
+            <div className="text-sm text-white/65"><b className="text-white tabular-nums">{c.points}</b> points, {c.wins} {c.wins === 1 ? "win" : "wins"}</div>
           </div>
         </div>
         {teamPic(c.team, year, "logo") && <TeamLogo team={c.team} year={year} size={36} />}

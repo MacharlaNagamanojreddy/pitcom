@@ -6,14 +6,26 @@ API through FastF1. Both are cached on disk so the app still opens offline.
 
 from __future__ import annotations
 
+import copy
+import functools
 import json
 import os
+import threading
 import time
 from datetime import datetime, timezone
 
 from pitwall import config, store
 
 STANDINGS_TTL_S = 6 * 3600
+RETRY_WAITS_S = (1.5, 4.0)
+FINISHED = os.path.join(os.path.dirname(__file__), "finished_seasons.json")     # made by scripts/finished_seasons.py
+
+
+@functools.lru_cache(maxsize=1)
+def finished() -> dict:
+    """Final standings of past seasons, shipped with the app: they never change."""
+    with open(FINISHED) as f:
+        return json.load(f)
 
 
 def _cache_path(name: str) -> str:
@@ -22,30 +34,60 @@ def _cache_path(name: str) -> str:
     return os.path.join(d, name)
 
 
+_locks: dict = {}
+_errors: dict = {}      # why each file last failed to refresh
+
+
+def why(exc: Exception) -> str:
+    """What went wrong with a download, in words for the screen."""
+    import requests
+    from fastf1.exceptions import RateLimitExceededError
+    said = f"{type(exc).__name__} {exc}".lower()
+    if isinstance(exc, RateLimitExceededError) or "too many requests" in said or "429" in said:
+        return "The F1 results service is limiting requests right now. Wait a minute, then try again."
+    if isinstance(exc, requests.exceptions.Timeout):
+        return "The F1 results service took too long to answer. Try again in a moment."
+    if isinstance(exc, requests.exceptions.ConnectionError):
+        return "Pitcom couldn't reach the F1 results service. Check your internet connection."
+    return "The F1 results service sent back an error. Try again in a few minutes."
+
+
+def last_error(name: str) -> str | None:
+    if config.offline():
+        return "Pitcom is in offline mode, and this hasn't been saved on this Mac yet."
+    return _errors.get(name)
+
+
 def _cached(name: str, ttl: float, fetch):
     """Fresh value from fetch(), or the last good one on disk when that fails."""
-    path = _cache_path(name)
-    old = None
-    if os.path.exists(path):
-        try:
-            with open(path) as f:
-                old = json.load(f)
-        except Exception:
-            old = None
-    if old and time.time() - old.get("_at", 0) < ttl:
-        return old["value"]
-    if not config.offline():
-        try:
+    with _locks.setdefault(name, threading.Lock()):     # two screens asking at once make one download
+        path = _cache_path(name)
+        old = None
+        if os.path.exists(path):
             try:
-                value = fetch()
-            except Exception:   # the standings service is often slow; one more go usually works
-                value = fetch()
-            with open(path, "w") as f:
-                json.dump({"_at": time.time(), "value": value}, f)
-            return value
-        except Exception:
-            pass
-    return old["value"] if old else None
+                with open(path) as f:
+                    old = json.load(f)
+                old["value"]
+            except Exception:
+                old = None
+        if old and time.time() - old.get("_at", 0) < ttl:
+            return old["value"]
+        if not config.offline():
+            for wait in (*RETRY_WAITS_S, None):
+                try:
+                    value = fetch()
+                except Exception as exc:
+                    _errors[name] = why(exc)
+                    if old or wait is None:     # something to show already, or out of tries
+                        break
+                    time.sleep(wait)
+                    continue
+                _errors.pop(name, None)
+                with open(path + ".part", "w") as f:
+                    json.dump({"_at": time.time(), "value": value}, f)
+                os.replace(path + ".part", path)
+                return value
+        return old["value"] if old else None
 
 
 def calendar(year: int):
@@ -110,6 +152,9 @@ def with_circuits(events):
 
 
 def standings(year: int):
+    if str(year) in finished():
+        return copy.deepcopy(finished()[str(year)])
+
     def fetch():
         from fastf1.ergast import Ergast
         e = Ergast()
@@ -164,8 +209,8 @@ def _podiums(year: int):
         if not podiums:
             raise ValueError("no results")
         return {"podiums": podiums, "poles": poles}
-    past = year < datetime.now(timezone.utc).year
-    return _cached(f"podiums-{year}.json", 365 * 86400 if past else STANDINGS_TTL_S, fetch)
+    # Never kept for long: a file saved mid-season must not outlive the season.
+    return _cached(f"podiums-{year}.json", STANDINGS_TTL_S, fetch)
 
 
 def _track_for(location: str):

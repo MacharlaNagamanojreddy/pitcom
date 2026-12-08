@@ -41,6 +41,7 @@ pyinstaller --noconfirm --clean --windowed \
   "${SAMPLES[@]}" \
   --add-binary "build/clipwriter:." \
   --add-data "pitwall/analytics/accuracy.json:pitwall/analytics" \
+  --add-data "pitwall/finished_seasons.json:pitwall" \
   --collect-all fastf1 \
   --collect-submodules uvicorn \
   --collect-submodules pitwall \

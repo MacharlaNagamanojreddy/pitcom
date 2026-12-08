@@ -1,22 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/** Counts from 0 up to `to` over `ms`, easing out, once it first renders. */
-export function useCountUp(to: number, ms = 1100, delay = 0): number {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    let raf = 0;
-    const start = performance.now() + delay;
-    const tick = (now: number) => {
-      const f = Math.min(1, Math.max(0, (now - start) / ms));
-      setV(to * (1 - Math.pow(1 - f, 3)));
-      if (f < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to, ms, delay]);
-  return v;
-}
-
 /** The current time, updated every `ms`. */
 export function useNow(ms = 1000): number {
   const [now, setNow] = useState(Date.now());

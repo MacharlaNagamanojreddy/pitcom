@@ -184,7 +184,7 @@ def standings(year: int):
         raise HTTPException(404, "Pitcom covers seasons from 2018")
     st = season.standings(year)
     if st is None:
-        raise HTTPException(502, "Couldn't load the standings. Check your internet connection.")
+        raise HTTPException(502, season.last_error(f"standings3-{year}.json") or f"Couldn't load the {year} standings.")
     return {"year": year, **st}
 
 
@@ -200,7 +200,7 @@ def season(year: int):
         raise HTTPException(404, "Pitcom covers seasons from 2018")
     events = season.calendar(year)
     if events is None:
-        raise HTTPException(502, f"Couldn't load the {year} calendar. Check your internet connection.")
+        raise HTTPException(502, season.last_error(f"calendar-{year}.json") or f"Couldn't load the {year} calendar.")
     won = season.winners(year)
     events = [{**ev, "winner": won.get(str(ev["round"]))} for ev in season.with_circuits(events)]
     ready = {m["slug"] for m in store.library()}

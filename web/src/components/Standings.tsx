@@ -15,12 +15,13 @@ export default function Standings() {
   const [loaded, setLoaded] = useState<(S & { year: number }) | null>(null);
   const st = loaded?.year === year ? loaded : null;   // never show one season under another's heading
   const [err, setErr] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     setErr(null);
     let stale = false;
     api.standings(year).then((r) => { if (!stale) setLoaded(r); }).catch((e) => { if (!stale) setErr(String(e.message ?? e)); });
     return () => { stale = true; };
-  }, [year]);
+  }, [year, tries]);
 
   const D = st?.drivers ?? [], C = st?.constructors ?? [];
   return (
@@ -34,7 +35,7 @@ export default function Standings() {
           </select>
         </div>
       </div>
-      {err && <div className="surface p-8 text-muted">{err}</div>}
+      {err && <div className="surface p-8 text-muted">{err}<button className="btn-glass mt-5 block" onClick={() => setTries(tries + 1)}>Try again</button></div>}
       {!st && !err && <div className="grid grid-cols-3 gap-5">{[0, 1, 2].map((i) => <div key={i} className="h-[440px] animate-pulse rounded-[22px] bg-panel" />)}</div>}
       {st && D.length === 0 && <div className="surface p-8 text-muted">No standings yet for {year}.</div>}
 
