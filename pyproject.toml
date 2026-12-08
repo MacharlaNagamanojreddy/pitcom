@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pitwall"
+version = "1.3.0"
+description = "Pitcom: F1 race replay, strategy simulation and an AI race engineer in your browser"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "pillow",
+  "fastf1>=3.6",
+  "numpy",
+  "pandas",
+  "scipy",
+  "fastapi",
+  "uvicorn",
+  "anthropic",
+  "platformdirs",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx"]
+app = ["pywebview>=5", "pyinstaller>=6"]
+
+[project.scripts]
+pitwall = "pitwall.cli:main"
+pitcom = "pitwall.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pitwall*"]
+
+[tool.setuptools.package-data]
+pitwall = ["static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

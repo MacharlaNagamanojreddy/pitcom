@@ -1,0 +1,7 @@
+fastf1>=3.6
+numpy
+pandas
+scipy
+fastapi
+uvicorn
+anthropic
