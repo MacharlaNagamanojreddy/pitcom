@@ -316,26 +316,6 @@ export function cardBattle(g: G, data: SessionData, b: Battle) {
   footer(g, CW, CH);
 }
 
-export function cardDrive(g: G, data: SessionData, what: string, pos: number, order: { code: string; t: number }[], line: string) {
-  backdrop(g, CW, CH, pos <= 3 ? RED : "#3671c6");
-  outline(g, data, { x: 360, y: 60, w: 680, h: 520 }, "rgba(255,255,255,.16)", 12);
-  text(g, "I raced in the real", 70, 130, { size: 44, color: "rgba(255,255,255,.8)" });
-  text(g, `${data.meta.event} ${data.meta.year}`, 68, 200, { size: 64, weight: 700, font: DISPLAY, max: CW - 136 });
-  text(g, `P${pos}`, 56, 590, { size: 380, weight: 900, font: DISPLAY });
-  headline(g, line.replace(/^You beat/, "Beat"), 68, 700, 62, CW - 136, 2);
-  const from = Math.max(0, Math.min(pos - 3, order.length - 5));
-  order.slice(from, from + 5).forEach((o, i) => {
-    const me = o.code === "YOU", y = 830 + i * 72, col = me ? RED : data.drivers[o.code].color;
-    round(g, 70, y, CW - 140, 64, 12, me ? "#fff" : "rgba(20,20,25,.9)");
-    round(g, 70, y, 12, 64, [12, 0, 0, 12], col);
-    text(g, String(from + i + 1), 130, y + 46, { size: 38, weight: 700, font: DISPLAY, align: "center", color: me ? "#000" : "rgba(255,255,255,.7)" });
-    text(g, me ? "Me" : data.drivers[o.code].last, 180, y + 46, { size: 38, weight: 700, font: DISPLAY, color: me ? "#000" : "#fff" });
-    text(g, from + i === 0 ? "" : `+${(o.t - order[0].t).toFixed(1)}s`, CW - 100, y + 44, { size: 32, align: "right", color: me ? "#000" : "rgba(255,255,255,.75)" });
-  });
-  void what;
-  footer(g, CW, CH);
-}
-
 function stintBar(g: G, s: Strategy, total: number, y: number) {
   const edges = [0, ...s.stops.map((x) => x.lap), total], cs = [s.start, ...s.stops.map((x) => x.compound)];
   const w = CW - 140;

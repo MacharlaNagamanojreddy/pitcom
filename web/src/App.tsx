@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import Logo from "./components/Logo";
 import Intro from "./components/Intro";
 import HomeDash from "./components/HomeDash";
@@ -9,9 +9,6 @@ import SessionView from "./components/SessionView";
 import Settings from "./components/Settings";
 import { api } from "./lib/api";
 import { cn } from "./lib/cn";
-
-const Learn = lazy(() => import("./components/Learn"));
-const Drive = lazy(() => import("./components/Drive"));
 
 export interface AppStatus {
   ai: boolean;
@@ -64,9 +61,9 @@ export default function App() {
 
   const m = hash.match(/^#\/s\/([\w-]+)(?:\/(\w+))?(?:\/(-?\d+))?/);
   const route = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const page = m ? "session" : route === "" ? "home" : ["settings", "schedule", "standings", "replays", "drive", "learn"].includes(route) ? route : "missing";
+  const page = m ? "session" : route === "" ? "home" : ["settings", "schedule", "standings", "replays"].includes(route) ? route : "missing";
   useEffect(() => {
-    const names: Record<string, string> = { settings: "Settings", schedule: "Schedule", standings: "Standings", replays: "Replays", missing: "Not found", drive: "Drive", learn: "Learn" };
+    const names: Record<string, string> = { settings: "Settings", schedule: "Schedule", standings: "Standings", replays: "Replays", missing: "Not found" };
     if (page !== "session") document.title = names[page] ? `${names[page]} · Pitcom` : "Pitcom";
   }, [page]);
 
@@ -96,8 +93,6 @@ export default function App() {
         {page === "schedule" && <Schedule />}
         {page === "standings" && <Standings />}
         {page === "replays" && <Replays />}
-        {page === "learn" && <Suspense fallback={null}><Learn id={hash.match(/^#\/learn\/(\w+)/)?.[1] ?? null} /></Suspense>}
-        {page === "drive" && <Suspense fallback={<div className="p-10 text-muted"><span className="spinner mr-2" />Loading…</div>}><Drive slug={hash.match(/^#\/drive\/([\w-]+)/)?.[1] ?? null} /></Suspense>}
         {page === "missing" && <NotFound />}
       </ErrorBoundary>
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
@@ -105,15 +100,15 @@ export default function App() {
   );
 }
 
-const NAV: [string, string][] = [["home", "Home"], ["drive", "Drive"], ["schedule", "Schedule"], ["replays", "Replays"], ["standings", "Standings"], ["learn", "Learn"]];
+const NAV: [string, string][] = [["home", "Home"], ["schedule", "Schedule"], ["replays", "Replays"], ["standings", "Standings"]];
 
 function NavPills({ page }: { page: string }) {
   const idx = NAV.findIndex(([p]) => p === page || (page === "session" && p === "replays"));
   return (
-    <nav className="relative grid grid-cols-6 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10">
+    <nav className="relative grid grid-cols-4 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10">
       {idx >= 0 && (
         <span className="absolute inset-y-1 rounded-full bg-white/10 ring-1 ring-white/10 transition-all duration-300 ease-out"
-          style={{ left: `calc(${idx * (100 / 6)}% + 4px)`, width: "calc(100% / 6 - 8px)" }} />
+          style={{ left: `calc(${idx * 25}% + 4px)`, width: "calc(25% - 8px)" }} />
       )}
       {NAV.map(([p, l], i) => (
         <a key={p} href={p === "home" ? "#/" : `#/${p}`}

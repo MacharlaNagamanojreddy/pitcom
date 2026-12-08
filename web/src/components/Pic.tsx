@@ -31,7 +31,7 @@ export function Avatar({ first, last, team, year, label, size = 44, className }:
   return (
     <div className={cn("relative shrink-0 overflow-hidden rounded-full", className)} style={{ width: size, height: size, background: `linear-gradient(160deg, color-mix(in srgb, ${color} 85%, #fff 0%), color-mix(in srgb, ${color} 35%, #0b0b0f))` }}>
       <Pic src={withHead(driverPic(first, last, team, year))} alt={`${first} ${last}`} className="absolute inset-0 size-full object-cover"
-        fallback={<span className="flex size-full items-center justify-center font-display font-bold text-white" style={{ fontSize: size * 0.38 }}>{label}</span>} />
+        fallback={<span className="flex size-full items-center justify-center font-display font-bold text-white" style={{ fontSize: size * (label.length > 2 ? 0.3 : 0.38) }}>{label}</span>} />
     </div>
   );
 }
@@ -39,7 +39,7 @@ export function Avatar({ first, last, team, year, label, size = 44, className }:
 export function TeamLogo({ team, year, size = 24, className }: { team: string; year: number; size?: number; className?: string }) {
   return (
     <Pic src={teamPic(team, year, "logo")} alt={teamShort(team)} className={cn("shrink-0 object-contain", className)} style={{ width: size, height: size }}
-      fallback={<i className={cn("inline-block shrink-0 rounded-full", className)} style={{ width: size * 0.45, height: size * 0.45, background: teamColor(team) }} />} />
+      fallback={<span className={cn("inline-flex shrink-0 justify-center", className)} style={{ width: size }}><i className="block rounded-full" style={{ width: 4, height: size * 0.8, background: teamColor(team) }} /></span>} />
   );
 }
 

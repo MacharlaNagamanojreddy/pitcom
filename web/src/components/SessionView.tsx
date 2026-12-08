@@ -48,7 +48,6 @@ export default function SessionView({ slug, tab: wantedTab, at, status }: { slug
           </h1>
         </div>
         <nav className="flex gap-1">
-          {m.race && <a href={`#/drive/${slug}`} className="mr-2 mb-1.5 self-center rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-white no-underline hover:bg-accent2">Drive this race</a>}
           {tabs.map((t) => (
             <a
               key={t.id}

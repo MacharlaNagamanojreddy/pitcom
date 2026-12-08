@@ -127,6 +127,7 @@ def standings(year: int):
             except Exception:
                 pass
         drivers = [{
+            "id": str(r["driverId"]),
             "pos": int(r["position"]), "points": float(r["points"]), "wins": int(r["wins"]),
             "code": str(r.get("driverCode") or r["familyName"][:3].upper()),
             "number": str(r.get("driverNumber") or ""),
@@ -138,7 +139,33 @@ def standings(year: int):
             "team": str(r["constructorName"]),
         } for _, r in c.iterrows()]
         return {"drivers": drivers, "constructors": constructors}
-    return _cached(f"standings2-{year}.json", STANDINGS_TTL_S, fetch)
+    st = _cached(f"standings3-{year}.json", STANDINGS_TTL_S, fetch)
+    extra = _podiums(year) if st else None
+    if st and extra:
+        for d in st["drivers"]:
+            d["podiums"], d["poles"] = (extra[k].get(d.get("id"), 0) for k in ("podiums", "poles"))
+    return st
+
+
+def _podiums(year: int):
+    """Podiums and starts from the front for each driver, or None if they don't load."""
+    def fetch():
+        from fastf1.ergast import Ergast
+        e = Ergast()
+        podiums: dict = {}
+        poles: dict = {}
+        for place in (1, 2, 3):
+            for res in e.get_race_results(season=year, results_position=place, limit=100).content:
+                for who in res["driverId"]:
+                    podiums[who] = podiums.get(who, 0) + 1
+        for res in e.get_race_results(season=year, grid_position=1, limit=100).content:
+            for who in res["driverId"]:
+                poles[who] = poles.get(who, 0) + 1
+        if not podiums:
+            raise ValueError("no results")
+        return {"podiums": podiums, "poles": poles}
+    past = year < datetime.now(timezone.utc).year
+    return _cached(f"podiums-{year}.json", 365 * 86400 if past else STANDINGS_TTL_S, fetch)
 
 
 def _track_for(location: str):

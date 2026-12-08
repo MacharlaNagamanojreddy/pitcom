@@ -180,7 +180,7 @@ export interface Telemetry {
   brake: number[];
 }
 
-export interface DriverStanding { pos: number; points: number; wins: number; code: string; number: string; first: string; last: string; team: string }
+export interface DriverStanding { pos: number; points: number; wins: number; code: string; number: string; first: string; last: string; team: string; podiums?: number; poles?: number }
 export interface TeamStanding { pos: number; points: number; wins: number; team: string }
 export interface Standings { drivers: DriverStanding[]; constructors: TeamStanding[] }
 

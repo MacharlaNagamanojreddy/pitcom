@@ -6,10 +6,7 @@ import { api } from "../lib/api";
 import { cardMoment, cardResult } from "../lib/paint";
 import Moments from "./Moments";
 import { ClipDialog, ShareCard, type CardSpec } from "./Share";
-import { undercuts } from "../lib/insights";
-import { lessonFor } from "../lib/lessons";
 import { Subtitle, useCommentary } from "./Commentary";
-import { LearnChip, wasSeen } from "./Learn";
 import Broadcast from "./Broadcast";
 import DriverPanel from "./DriverPanel";
 import Engineer from "./Engineer";
@@ -58,13 +55,6 @@ export default function Replay({ data, slug, ai, active, watch, at }: { data: Se
   useEffect(() => { if (at != null) { setT(Math.max(startTime(data), Math.min(t1, at))); setSpeed(1); setPlaying(true); } }, [at, data, t1]);
   const [talk, setTalk] = useState(false);
   const com = useCommentary({ data, slug, moments, t, playing: playing && active, speed, ai, on: talk });
-  const cuts = useMemo(() => undercuts(data), [data]);
-  const lesson = useMemo(() => {
-    const u = cuts.find((x) => t >= x.t && t < x.t + 14);
-    if (u && !wasSeen("undercut")) return "undercut";
-    const m = (moments ?? []).find((x) => x.score >= 3 && t >= x.t + 1 && t < x.t + 14 && lessonFor(x) && !wasSeen(lessonFor(x)!));
-    return m ? lessonFor(m) : null;
-  }, [cuts, moments, Math.floor(t)]);
   const jump = (m: Moment) => { setSpeed(2); setT(Math.max(startTime(data), m.t - 6)); setPlaying(true); };
   const name = (what: string) => `${data.meta.event} ${data.meta.year} ${what}`;
   const shareResult = () => { setPlaying(false); setCard({ name: name("result"), draw: (g) => cardResult(g, data) }); };
@@ -142,13 +132,6 @@ export default function Replay({ data, slug, ai, active, watch, at }: { data: Se
         )}
         <div className={cn("rounded-lg px-2.5 py-1 text-[11px] font-black tracking-[0.12em]", FLAG_STYLE[st.cls] ?? FLAG_STYLE.green)}>{st.label}</div>
         <div className="num text-[15px] text-muted">{t < 0 && m.race ? "LIGHTS OUT IN " + fmtClock(-t).slice(2) : fmtClock(m.race ? t : t - startTime(data))}</div>
-        <button aria-pressed={talk} onClick={() => setTalk(!talk)} className={cn("ml-2 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors", talk ? "bg-white text-black" : "bg-white/10 hover:bg-white/20")}>{talk ? "Commentary on" : "Commentary"}</button>
-        {talk && (
-          <select aria-label="Commentary voice" className="field py-1 text-xs" value={com.voice} onChange={(e) => com.setVoice(e.target.value)}>
-            {com.list.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/\s*\(English.*?\)/, "")}</option>)}
-            <option value="off">Subtitles only</option>
-          </select>
-        )}
         <div className="flex-1" />
         {w && (
           <div className="flex gap-3 text-xs text-muted max-md:hidden">
@@ -166,7 +149,6 @@ export default function Replay({ data, slug, ai, active, watch, at }: { data: Se
         <div className="relative min-h-0 overflow-hidden rounded-2xl bg-[radial-gradient(90%_80%_at_50%_40%,#22222b,#121217_60%,#0d0d11)] ring-1 ring-white/[0.07] max-lg:h-[420px]">
           <TrackMap data={data} cars={cars} t={t} focus={focus} pair={pair} onPick={pickFocus} status={status} />
           <Subtitle line={com.now} lift={!!pair} />
-          <LearnChip id={lesson} />
           {pair && <PairBar data={data} cars={cars} pair={pair} onClose={() => setPair(null)} />}
           <Broadcast data={data} t={t} cars={cars} status={status} onShare={shareResult} />
         </div>
@@ -179,7 +161,7 @@ export default function Replay({ data, slug, ai, active, watch, at }: { data: Se
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
             {side === "moments" && <Moments data={data} moments={moments} err={momentsErr} t={t} onJump={jump} onShareResult={shareResult} onHighlights={() => openClip(null)} onClip={openClip} onShare={(m) => { setPlaying(false); setCard({ name: name(m.title), draw: (g) => cardMoment(g, data, m) }); }} />}
-            <Engineer data={data} slug={slug} t={t} playing={playing} focus={focus} ai={ai} hidden={side !== "engineer"} />
+            <Engineer data={data} slug={slug} t={t} playing={playing} focus={focus} ai={ai} hidden={side !== "engineer"} voice={{ on: talk, setOn: setTalk, list: com.list, name: com.voice, setName: com.setVoice }} />
             {side === "driver" && <DriverPanel data={data} slug={slug} t={t} cars={cars} focus={focus} onPick={pickFocus} />}
             {side === "control" && <RaceControl data={data} t={t} />}
           </div>

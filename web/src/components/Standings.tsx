@@ -40,7 +40,7 @@ export default function Standings() {
 
       {tab === "drivers" && D.length > 0 && (
         <div key={`d${year}`}>
-          <div className="grid grid-cols-3 gap-5">{D.slice(0, 3).map((d, i) => <DriverCard key={d.code} d={d} year={year} i={i} leader={D[0].points} />)}</div>
+          <div className="grid gap-5 lg:grid-cols-3">{D.slice(0, 3).map((d, i) => <DriverCard key={d.code} d={d} year={year} i={i} leader={D[0].points} />)}</div>
           <div className="surface mt-5 overflow-hidden p-2">{D.slice(3).map((d) => <DriverRow key={d.code} d={d} year={year} max={D[0].points} />)}</div>
         </div>
       )}
@@ -58,11 +58,11 @@ function DriverRow({ d, year, max }: { d: DriverStanding; year: number; max: num
   return (
     <div className="grid grid-cols-[44px_52px_minmax(0,1.1fr)_minmax(0,.8fr)_minmax(0,1fr)_90px_80px] items-center gap-4 rounded-2xl px-4 py-2 transition hover:bg-white/[0.045]">
       <span className="text-center font-display text-2xl font-bold text-white/50">{d.pos}</span>
-      <Avatar first={d.first} last={d.last} team={d.team} year={year} label={d.code.slice(0, 2)} size={50} />
+      <Avatar first={d.first} last={d.last} team={d.team} year={year} label={d.code} size={50} />
       <span className="truncate text-[17px]"><span className="text-white/60">{d.first} </span><b className="font-semibold">{d.last}</b></span>
       <span className="flex items-center gap-2.5 truncate text-sm text-white/65"><TeamLogo team={d.team} year={year} size={22} />{teamShort(d.team)}</span>
       <Bar v={d.points / Math.max(1, max)} color={teamColor(d.team)} />
-      <span className="text-right text-sm text-white/55">{d.wins ? `${d.wins} ${d.wins === 1 ? "win" : "wins"}` : ""}</span>
+      <span className="text-right text-sm text-white/55">{d.wins} {d.wins === 1 ? "win" : "wins"}</span>
       <b className="text-right font-display text-[22px] tabular-nums">{d.points}</b>
     </div>
   );
@@ -70,12 +70,13 @@ function DriverRow({ d, year, max }: { d: DriverStanding; year: number; max: num
 
 function TeamRow({ c, year, max }: { c: TeamStanding; year: number; max: number }) {
   return (
-    <div className="grid h-[84px] grid-cols-[44px_44px_minmax(0,.7fr)_minmax(0,1.2fr)_minmax(0,1fr)_80px] items-center gap-4 rounded-2xl px-4 transition hover:bg-white/[0.045]">
+    <div className="grid h-[84px] grid-cols-[44px_44px_minmax(0,.8fr)_minmax(0,1.1fr)_minmax(0,1fr)_90px_80px] items-center gap-4 rounded-2xl px-4 transition hover:bg-white/[0.045]">
       <span className="text-center font-display text-2xl font-bold text-white/50">{c.pos}</span>
       <TeamLogo team={c.team} year={year} size={34} />
       <b className="truncate font-display text-xl">{teamShort(c.team)}</b>
       <Pic src={teamPic(c.team, year, "car")} className="car-in max-h-[70px] w-full object-contain" fallback={<span />} />
       <Bar v={c.points / Math.max(1, max)} color={teamColor(c.team)} />
+      <span className="text-right text-sm text-white/55">{c.wins} {c.wins === 1 ? "win" : "wins"}</span>
       <b className="text-right font-display text-[22px] tabular-nums">{c.points}</b>
     </div>
   );

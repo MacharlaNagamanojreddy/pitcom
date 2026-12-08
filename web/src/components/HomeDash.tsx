@@ -31,7 +31,6 @@ export default function HomeDash({ status }: { status: AppStatus | null }) {
       {home.next ? <NextRaceHero ev={home.next} leader={drivers[0]} year={sy} /> : <ChampionHero home={home} />}
 
       <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-16 px-8 pt-12">
-        <DriveBanner lib={home.library} />
         {drivers.length >= 3 ? (
           <section>
             <SectionHead title="Drivers' championship" sub={`${sy} season`} href="#/standings" link="Full standings" />
@@ -43,7 +42,7 @@ export default function HomeDash({ status }: { status: AppStatus | null }) {
                 {drivers.slice(3, 10).map((d) => (
                   <a key={d.code} href="#/standings" className="flex items-center gap-3 rounded-xl px-3 py-[7px] no-underline transition hover:bg-white/[0.05]">
                     <span className="w-6 text-center font-display text-lg font-bold text-white/50">{d.pos}</span>
-                    <Avatar first={d.first} last={d.last} team={d.team} year={sy} label={d.code.slice(0, 2)} size={38} />
+                    <Avatar first={d.first} last={d.last} team={d.team} year={sy} label={d.code} size={38} />
                     <span className="min-w-0 flex-1 truncate text-[15px]"><span className="text-white/55">{d.first} </span><b className="font-semibold">{d.last}</b></span>
                     <TeamLogo team={d.team} year={sy} size={20} className="opacity-70" />
                     <b className="w-11 text-right font-display text-lg tabular-nums">{d.points}</b>
@@ -72,23 +71,6 @@ export default function HomeDash({ status }: { status: AppStatus | null }) {
         </section>
       </div>
     </main>
-  );
-}
-
-/** The thing only Pitcom does: straight into driving the latest race you have. */
-function DriveBanner({ lib }: { lib: LibraryItem[] }) {
-  const s = lib.find((l) => l.race);
-  if (!s) return null;
-  return (
-    <a href={`#/drive/${s.slug}`} className="reveal group relative -mb-2 flex h-[230px] items-center overflow-hidden rounded-[22px] px-10 no-underline ring-1 ring-white/10" style={{ background: "linear-gradient(100deg, #e10600 0%, #a20804 42%, #2a0708 100%)" }}>
-      <div className="carbon absolute inset-0" />
-      {s.track && <TrackSvg x={s.track.x} y={s.track.y} width={2.6} stroke="#fff" className="track-draw absolute top-1/2 right-[7%] size-[300px] -translate-y-1/2" />}
-      <div className="relative max-w-xl">
-        <h2 className="font-display text-[46px] leading-none font-bold">Drive the real race</h2>
-        <p className="mt-3 text-[17px] text-white/85">Join the {s.year} {s.event}. Every other car drives exactly as it did on the day.</p>
-        <span className="btn-solid mt-5 group-hover:bg-white/85">Get in the car</span>
-      </div>
-    </a>
   );
 }
 
@@ -216,7 +198,36 @@ function NextRaceHero({ ev, leader, year }: { ev: HomeEvent; leader?: DriverStan
 
 /* ------------------------------------------------------------------ cards */
 
-export function DriverCard({ d, year, i, leader }: { d: DriverStanding; year: number; i: number; leader: number }) {
+/** Seasons from before there were pictures: a results card in the team's colours. */
+function PlainCard({ d, i, leader }: { d: DriverStanding; i: number; leader: number }) {
+  const color = teamColor(d.team);
+  const stats: [string, ReactNode][] = [["Points", d.points], ["Wins", d.wins], ...(d.podiums != null ? ([["Podiums", d.podiums], ["Poles", d.poles ?? 0]] as [string, ReactNode][]) : [])];
+  return (
+    <article className="reveal relative flex h-[262px] flex-col overflow-hidden rounded-[22px] bg-[#15151b] ring-1 ring-white/10" style={{ animationDelay: `${i * 80}ms` }}>
+      <div className="absolute inset-y-0 right-0 w-[46%] overflow-hidden" aria-hidden>
+        <div className="absolute -inset-y-6 left-[18%] w-[160%] -skew-x-[16deg]" style={{ background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 55%, #0b0b0f))` }} />
+        <div className="absolute -inset-y-6 left-[8%] w-[5%] -skew-x-[16deg] bg-white/85" />
+        <div className="absolute -inset-y-6 left-[-1%] w-[4%] -skew-x-[16deg]" style={{ background: color }} />
+      </div>
+      <span className="absolute top-4 right-5 font-display text-[58px] leading-none font-black text-white/95 max-xl:text-[42px]">{d.code}</span>
+      <div className="relative p-6">
+        <span className="rounded-full bg-white px-3 py-1 font-display text-sm font-bold text-black">{["1st", "2nd", "3rd"][d.pos - 1] ?? d.pos}</span>
+        <div className="mt-4 text-[15px] text-white/75">{d.first}</div>
+        <div className="max-w-[62%] truncate font-display text-[32px] leading-none font-bold">{d.last}</div>
+        <div className="mt-2 text-sm text-white/60">{teamShort(d.team)}{d.pos > 1 ? `, ${leader - d.points} behind` : ""}</div>
+      </div>
+      <dl className="relative mt-auto grid auto-cols-fr grid-flow-col bg-black/75 px-6 py-3.5 backdrop-blur-sm">
+        {stats.map(([l, v]) => <div key={l}><dd className="font-display text-[22px] leading-none font-bold tabular-nums">{v}</dd><dt className="mt-1 text-xs text-white/60">{l}</dt></div>)}
+      </dl>
+    </article>
+  );
+}
+
+export function DriverCard(p: { d: DriverStanding; year: number; i: number; leader: number }) {
+  return driverPic(p.d.first, p.d.last, p.d.team, p.year) ? <PhotoCard {...p} /> : <PlainCard {...p} />;
+}
+
+function PhotoCard({ d, year, i, leader }: { d: DriverStanding; year: number; i: number; leader: number }) {
   const color = teamColor(d.team);
   const pts = useCountUp(d.points, 1200, 200 + i * 100);
   return (
@@ -244,7 +255,7 @@ export function TeamCard({ c, year, i }: { c: TeamStanding; year: number; i: num
   const color = teamColor(c.team);
   const pts = useCountUp(c.points, 1200, 200 + i * 100);
   return (
-    <a href="#/standings" className="reveal group relative block h-[250px] overflow-hidden rounded-[22px] no-underline ring-1 ring-white/10" style={{ ...teamBackdrop(color, 120), animationDelay: `${i * 90}ms` }}>
+    <a href="#/standings" className={cn("reveal group relative block overflow-hidden rounded-[22px] no-underline ring-1 ring-white/10", teamPic(c.team, year, "car") ? "h-[250px]" : "h-[108px]")} style={{ ...teamBackdrop(color, 120), animationDelay: `${i * 90}ms` }}>
       <div className="carbon absolute inset-0" />
       <div className="relative flex items-start justify-between p-5">
         <div className="flex items-center gap-4">
@@ -254,7 +265,7 @@ export function TeamCard({ c, year, i }: { c: TeamStanding; year: number; i: num
             <div className="text-sm text-white/65"><b className="text-white tabular-nums">{Math.round(pts)}</b> points, {c.wins} {c.wins === 1 ? "win" : "wins"}</div>
           </div>
         </div>
-        <TeamLogo team={c.team} year={year} size={36} />
+        {teamPic(c.team, year, "logo") && <TeamLogo team={c.team} year={year} size={36} />}
       </div>
       <Pic src={teamPic(c.team, year, "car")} alt="" className="car-in absolute bottom-6 left-1/2 w-[94%] max-w-none -translate-x-1/2 drop-shadow-[0_14px_14px_rgba(0,0,0,.6)] transition-transform duration-500 group-hover:translate-x-[-48%]" style={{ animationDelay: `${250 + i * 140}ms` }} />
     </a>
