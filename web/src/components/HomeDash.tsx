@@ -63,7 +63,7 @@ export default function HomeDash({ status }: { status: AppStatus | null }) {
         )}
 
         <section>
-          <SectionHead title="Race reports" sub="Who was really quickest, and why they won" href="#/replays" link="All races" />
+          <SectionHead title="Watch" sub="Race replays" href="#/replays" link="All replays" />
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {home.last && !home.library.some((l) => l.slug === home.last!.slug) && <GetReplay ev={home.last} signedIn={!!status?.f1tv} />}
             {home.library.slice(0, 5).map((s, i) => <ReplayCard key={s.slug} s={s} i={i} />)}
@@ -132,7 +132,7 @@ function ChampionHero({ home }: { home: HomeData }) {
         <div className="reveal mt-6 flex items-end gap-10" style={{ animationDelay: "160ms" }}>
           <Stat v={champ.points} l="points" />
           <Stat v={champ.wins} l="wins" />
-          {second && <Stat v={`+${champ.points - second.points}`} l={`over ${second.last}`} />}
+          {second && <Stat v={`+${+(champ.points - second.points).toFixed(1)}`} l={`over ${second.last}`} />}
         </div>
         <div className="reveal mt-7 flex gap-3" style={{ animationDelay: "240ms" }}>
           <a href="#/standings" className="btn-solid">Final standings</a>
@@ -213,7 +213,7 @@ function PlainCard({ d, i, leader }: { d: DriverStanding; i: number; leader: num
         <span className="rounded-full bg-white px-3 py-1 font-display text-sm font-bold text-black">{["1st", "2nd", "3rd"][d.pos - 1] ?? d.pos}</span>
         <div className="mt-4 text-[15px] text-white/75">{d.first}</div>
         <div className="max-w-[62%] truncate font-display text-[32px] leading-none font-bold">{d.last}</div>
-        <div className="mt-2 text-sm text-white/60">{teamShort(d.team)}{d.pos > 1 ? `, ${leader - d.points} behind` : ""}</div>
+        <div className="mt-2 text-sm text-white/60">{teamShort(d.team)}{d.pos > 1 ? `, ${+(leader - d.points).toFixed(1)} behind` : ""}</div>
       </div>
       <dl className="relative mt-auto grid auto-cols-fr grid-flow-col bg-black/75 px-6 py-3.5 backdrop-blur-sm">
         {stats.map(([l, v]) => <div key={l}><dd className="font-display text-[22px] leading-none font-bold tabular-nums">{v}</dd><dt className="mt-1 text-xs text-white/60">{l}</dt></div>)}

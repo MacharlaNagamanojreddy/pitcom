@@ -168,7 +168,6 @@ export interface GhostData {
   x_b: number[];
   y_b: number[];
   mini_sectors: { from_m: number; to_m: number; a_s: number; b_s: number; faster: string }[];
-  corners: { name: string; at_m: number; gain: number; min_a: number; min_b: number; brake_a: number | null; brake_b: number | null }[];
 }
 
 export interface Telemetry {
@@ -205,26 +204,3 @@ export interface HomeData {
 }
 
 export interface Moment { t: number; lap: number | null; kind: string; title: string; drivers: string[]; score: number }
-
-export interface StintPace { driver: string; stint: number; compound: string; start: number; end: number; laps: number; pace: number; slope: number | null; slope_low: number | null; slope_high: number | null }
-export interface RaceReport {
-  top: string[];
-  gaps: Record<string, number[][]>;
-  moments: Moment[];
-  climbed: { driver: string; places: number; grid: number; result: number } | null;
-  led: [string, number][];
-  note: string | null;
-  pace: { ranking: { driver: string; gap: number; low: number; high: number; laps: number }[]; stints: StintPace[] } | null;
-  model: StrategyInfo["model"] | null;
-  strategies: { driver: string; actual: Strategy; best: { strategy: Strategy; delta_s: number } | null }[];
-  check: { from_lap: number; laps: number; error: { model: number; average: number; last_lap: number }; driver: string; example: { lap: number; actual: number; model: number; average: number }[] } | null;
-}
-
-interface Errors { laps: number; model: number; model_without_form: number; last_lap: number; average: number; trend: number }
-interface Gain { percent: number; low: number; high: number }
-export interface ModelAccuracy {
-  races: { loaded: number; dry: number; tuned_on: number; tested_on: number };
-  seasons: { tuned_on: number[]; tested_on: number[] };
-  lap_times: { all: Errors; same_tyres: Errors; after_stop: Errors; by_horizon: (Errors & { horizon: number })[]; gain_over_average: Gain; gain_over_trend: Gain; gain_over_last_lap: Gain; interval_80_covers: number; by_race: (Errors & { race: string; event: string })[] };
-  pit_stops: { stops: number; cars: number; mean_miss_laps: number; median_miss_laps: number; within_3: number; within_5: number; bias_laps: number; points: { actual: number; model: number; race: string; driver: string }[] };
-}

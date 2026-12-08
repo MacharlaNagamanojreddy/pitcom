@@ -29,8 +29,8 @@ swiftc -O -target arm64-apple-macos14.0 scripts/clipwriter.swift -o build/clipwr
 
 echo "==> Packaging with PyInstaller"
 SAMPLES=()
-# Only the sample sessions, not whatever else is in your local library.
-for f in data/2025-10-FP1{,.meta}.json data/2026-07-R{,.meta}.json data/2026-23-R{,.meta}.json; do SAMPLES+=(--add-data "$f:samples"); done
+# Only the two sample sessions, not whatever else is in your local library.
+for f in data/2025-10-FP1{,.meta}.json data/2026-07-R{,.meta}.json; do SAMPLES+=(--add-data "$f:samples"); done
 rm -rf "dist/Pitcom.app" "dist/Pitcom"
 pyinstaller --noconfirm --clean --windowed \
   --name "Pitcom" \
@@ -40,7 +40,6 @@ pyinstaller --noconfirm --clean --windowed \
   --add-data "pitwall/static:pitwall/static" \
   "${SAMPLES[@]}" \
   --add-binary "build/clipwriter:." \
-  --add-data "pitwall/analytics/accuracy.json:pitwall/analytics" \
   --add-data "pitwall/finished_seasons.json:pitwall" \
   --collect-all fastf1 \
   --collect-submodules uvicorn \

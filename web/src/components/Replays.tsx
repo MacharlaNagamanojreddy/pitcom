@@ -9,7 +9,7 @@ export default function Replays() {
   return (
     <main className="mx-auto w-full max-w-[1520px] px-8 pt-10 pb-16">
       <div className="reveal mb-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="page-title">Races</h1>
+        <h1 className="page-title">Replays</h1>
         <a href="#/schedule" className="btn-solid">Get another session</a>
       </div>
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

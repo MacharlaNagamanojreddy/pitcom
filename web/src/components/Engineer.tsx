@@ -11,9 +11,8 @@ const KIND_LABEL: Record<string, string> = {
   retirement: "RETIREMENT", finish: "FINISH",
 };
 
-export default function Engineer({ data, slug, t, playing, focus, ai, hidden, voice }: {
+export default function Engineer({ data, slug, t, playing, focus, ai, hidden }: {
   data: SessionData; slug: string; t: number; playing: boolean; focus: string | null; ai: boolean; hidden: boolean;
-  voice: { on: boolean; setOn: (v: boolean) => void; list: SpeechSynthesisVoice[]; name: string; setName: (n: string) => void };
 }) {
   const [persona, setPersona] = useState("engineer");
   const [radioOn, setRadioOn] = useState(true);
@@ -113,15 +112,6 @@ export default function Engineer({ data, slug, t, playing, focus, ai, hidden, vo
           Live radio
         </label>
         <button className="btn-ghost ml-auto py-1 text-xs" onClick={recap}>Recap</button>
-      </div>
-      <div className="flex items-center gap-2 border-b border-line px-2.5 py-2 text-xs text-muted">
-        <label className="inline-flex cursor-pointer items-center gap-1.5"><input type="checkbox" checked={voice.on} onChange={(e) => voice.setOn(e.target.checked)} />Spoken commentary</label>
-        {voice.on && (
-          <select aria-label="Commentary voice" className="field ml-auto max-w-32 px-1.5 py-1 text-xs" value={voice.name} onChange={(e) => voice.setName(e.target.value)}>
-            {voice.list.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/\s*\(English.*?\)/, "")}</option>)}
-            <option value="off">Subtitles only</option>
-          </select>
-        )}
       </div>
       {focus && <div className="bg-white/[0.03] px-3 py-1.5 text-xs text-muted">Working for <b style={{ color: data.drivers[focus].color }}>{focus}</b></div>}
       {story && (

@@ -10,7 +10,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "2.0.0"
+VERSION = "1.2.1"
 
 
 def app_mode() -> bool:

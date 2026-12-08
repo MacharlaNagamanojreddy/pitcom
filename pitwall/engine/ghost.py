@@ -50,7 +50,7 @@ def _lap_trace(lap, rotation):
     return tel, d, t
 
 
-def compare(session, a: str, b: str, lap_a=None, lap_b=None, rotation: float = 0.0, corners: list | None = None) -> dict:
+def compare(session, a: str, b: str, lap_a=None, lap_b=None, rotation: float = 0.0) -> dict:
     la, lb = _pick_lap(session, a, lap_a), _pick_lap(session, b, lap_b)
     ta, da, tma = _lap_trace(la, rotation)
     tb, db, tmb = _lap_trace(lb, rotation)
@@ -88,10 +88,7 @@ def compare(session, a: str, b: str, lap_a=None, lap_b=None, rotation: float = 0
     def r(v, nd=1):
         return [round(float(x), nd) for x in np.nan_to_num(v)]
 
-    from pitwall.analytics.corners import corner_table
-    table = corner_table(grid, time_a, time_b, ch(ta, da, "Speed"), ch(tb, db, "Speed"), ch(ta, da, "Brake"), ch(tb, db, "Brake"), corners or [])
     return {
-        "corners": table,
         "a": info(a, la), "b": info(b, lb), "step_m": STEP_M, "length_m": round(length, 1),
         "distance": r(grid, 0),
         "time_a": r(time_a, 3), "time_b": r(time_b, 3),

@@ -237,26 +237,6 @@ def session_moments(slug: str):
     return {"moments": moments(_require(slug))}
 
 
-@app.get("/api/sessions/{slug}/report")
-def session_report(slug: str):
-    """Pace, strategy and model checks for a race."""
-    from pitwall.analytics.report import race_report
-    try:
-        return race_report(_require(slug))
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-
-@app.get("/api/model/accuracy")
-def model_accuracy():
-    """How the strategy model did on races it hadn't seen."""
-    from pitwall.analytics.report import accuracy
-    report = accuracy()
-    if report is None:
-        raise HTTPException(404, "The model hasn't been tested yet")
-    return report
-
-
 # --------------------------------------------------------------------------- sharing
 
 def _from_app(request: Request):
@@ -372,15 +352,13 @@ def ghost(slug: str, a: str, b: str, lap_a: Optional[str] = None, lap_b: Optiona
         s = store.fastf1_session(slug)
     except Exception as e:
         raise _telemetry_error(e)
-    rotation, corners = 0.0, []
+    rotation = 0.0
     try:
-        info = s.get_circuit_info()
-        rotation = float(info.rotation)
-        corners = [(f"{int(r['Number'])}{r['Letter'] or ''}", float(r["Distance"])) for _, r in info.corners.iterrows()]
+        rotation = float(s.get_circuit_info().rotation)
     except Exception:
         pass
     try:
-        return compare(s, a, b, lap_a, lap_b, rotation, corners)
+        return compare(s, a, b, lap_a, lap_b, rotation)
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception as e:
@@ -469,34 +447,6 @@ def radio(slug: str, body: RadioBody):
     if not engineer().available or not body.events:
         return {"text": None}
     return {"text": engineer().radio(data, body.t, body.events[:6], body.focus, body.persona)}
-
-
-class CommentaryBody(BaseModel):
-    lines: list[str] = Field(max_length=200)
-
-
-@app.post("/api/sessions/{slug}/commentary")
-def commentary(slug: str, body: CommentaryBody):
-    """Commentary rewritten by Claude, kept on disk so each race is only written once."""
-    import hashlib
-    import json as _json
-    data = _require(slug)
-    lines = [x[:300] for x in body.lines]
-    folder = os.path.join(config.home_dir(), "commentary-cache")
-    key = hashlib.sha256(_json.dumps(lines).encode()).hexdigest()[:16]
-    path = os.path.join(folder, f"{slug}-{key}.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            return {"lines": _json.load(f)}
-    except (OSError, ValueError):
-        pass
-    got = engineer().commentary(data, lines)
-    if not got:
-        return {"lines": []}
-    os.makedirs(folder, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        _json.dump(got, f, ensure_ascii=False)
-    return {"lines": got}
 
 
 @app.get("/api/sessions/{slug}/story")

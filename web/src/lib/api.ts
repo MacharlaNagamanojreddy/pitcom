@@ -1,4 +1,4 @@
-import type { HomeData, Standings, GhostData, Job, LibraryItem, ModelAccuracy, Moment, RaceReport, SeasonEvent, SessionData, SimResult, Strategy, StrategyInfo, Telemetry } from "./types";
+import type { HomeData, Standings, GhostData, Job, LibraryItem, Moment, SeasonEvent, SessionData, SimResult, Strategy, StrategyInfo, Telemetry } from "./types";
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, init);
@@ -36,9 +36,6 @@ const raw = (body?: Blob): RequestInit => ({ method: "POST", headers: { "Content
 const q = encodeURIComponent;
 
 export const api = {
-  commentary: (slug: string, lines: string[]) => req<{ lines: string[] }>(`/api/sessions/${slug}/commentary`, post({ lines })),
-  report: (slug: string) => req<RaceReport>(`/api/sessions/${slug}/report`),
-  accuracy: () => req<ModelAccuracy>("/api/model/accuracy"),
   moments: (slug: string) => req<{ moments: Moment[] }>(`/api/sessions/${slug}/moments`),
   savePng: (name: string, b: Blob) => req<{ path: string }>(`/api/share/png?name=${q(name)}`, raw(b)),
   copyPng: (b: Blob) => req<{ ok: boolean }>("/api/share/copy", raw(b)),

@@ -95,21 +95,3 @@ def test_cancelling_a_clip_leaves_nothing_behind(downloads):
     folder = os.path.dirname(share._clip["part"])
     assert client.post(f"/api/share/clip/{cid}/cancel", headers=H).status_code == 200
     assert not os.path.exists(folder) and not os.listdir(downloads) and share._clip is None
-
-
-def test_commentary_without_claude_is_left_to_the_app():
-    assert client.post("/api/sessions/2026-07-R/commentary", json={"lines": ["Hamilton pits."]}).json() == {"lines": []}
-    assert client.post("/api/sessions/nope/commentary", json={"lines": []}).status_code == 404
-
-
-def test_commentary_from_claude_must_match_line_for_line(race, monkeypatch):
-    from pitwall.ai.engineer import Engineer
-    e = Engineer()
-    for reply, want in (('["A!", "B!"]', ["A!", "B!"]), ('["only one"]', None), ("sorry", None), ('["A", 2]', None), (None, None)):
-        monkeypatch.setattr(e, "_call", lambda *a, _r=reply, **k: _r)
-        assert e.commentary(race, ["a", "b"]) == want
-
-
-def test_lead_changes_are_not_counted_on_lap_one(race):
-    first = min(r["end_t"] for rows in race["laps"].values() for r in rows if r["lap"] == 1 and r["end_t"])
-    assert all(m["t"] > first for m in moments(race) if m["kind"] == "lead")

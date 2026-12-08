@@ -249,25 +249,6 @@ class Engineer:
             return {"answer": offline_answer(state, question), "ai": False, "note": self.reason or None}
         return {"answer": text, "ai": True}
 
-    def commentary(self, data: dict, lines: list) -> Optional[list]:
-        """The plain commentary lines, rewritten the way a TV commentator would say them."""
-        out = []
-        for k in range(0, len(lines), 40):
-            part = lines[k:k + 40]
-            prompt = ("Rewrite each line as a TV commentator would say it live: vivid, natural to hear aloud, varied, at most 25 words. "
-                      "Keep every fact, name and number exactly, add none, and keep the order. Use driver surnames, not codes. Never use he, she, him, her or his. "
-                      f"Reply with only a JSON array of exactly {len(part)} strings.\n" + json.dumps(part, ensure_ascii=False))
-            text = self._call(PERSONAS.get("commentator", PERSONAS["engineer"]) + " Plain text inside the JSON strings.",
-                              [{"role": "user", "content": prompt}], 8000)
-            try:
-                got = json.loads(text[text.index("["):text.rindex("]") + 1]) if text else None
-            except ValueError:
-                got = None
-            if not isinstance(got, list) or len(got) != len(part) or not all(isinstance(g, str) and 0 < len(g) < 300 for g in got):
-                return None
-            out += got
-        return out
-
     def story(self, data: dict) -> dict:
         """A short written recap of the whole session."""
         m = data["meta"]

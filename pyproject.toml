@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pitwall"
-version = "2.0.0"
-description = "Pitcom: Formula 1 race analysis, with a strategy model tested on real races"
+version = "1.2.1"
+description = "Pitcom: Formula 1 replays, highlights and race strategy"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx", "ruff", "mypy"]
+dev = ["pytest", "httpx", "ruff"]
 app = ["pywebview>=5", "pyinstaller>=6"]
 
 [project.scripts]
@@ -33,7 +33,7 @@ pitcom = "pitwall.cli:main"
 include = ["pitwall*"]
 
 [tool.setuptools.package-data]
-pitwall = ["static/**/*", "analytics/accuracy.json"]
+pitwall = ["static/**/*", "finished_seasons.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -43,8 +43,3 @@ line-length = 180
 
 [tool.ruff.lint]
 select = ["E9", "F"]
-
-[tool.mypy]
-files = ["pitwall/analytics"]
-ignore_missing_imports = true
-follow_imports = "silent"

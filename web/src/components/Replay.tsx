@@ -6,7 +6,6 @@ import { api } from "../lib/api";
 import { cardMoment, cardResult } from "../lib/paint";
 import Moments from "./Moments";
 import { ClipDialog, ShareCard, type CardSpec } from "./Share";
-import { Subtitle, useCommentary } from "./Commentary";
 import Broadcast from "./Broadcast";
 import DriverPanel from "./DriverPanel";
 import Engineer from "./Engineer";
@@ -23,7 +22,7 @@ function initialTime(d: SessionData) {
 
 export interface Watch { pair: [string, string]; t: number; n: number }
 
-export default function Replay({ data, slug, ai, active, watch, at }: { data: SessionData; slug: string; ai: boolean; active: boolean; watch: Watch | null; at: number | null }) {
+export default function Replay({ data, slug, ai, active, watch }: { data: SessionData; slug: string; ai: boolean; active: boolean; watch: Watch | null }) {
   const [moments, setMoments] = useState<Moment[] | null>(null);
   const [momentsErr, setMomentsErr] = useState<string | null>(null);
   const [pair, setPair] = useState<[string, string] | null>(null);
@@ -52,9 +51,6 @@ export default function Replay({ data, slug, ai, active, watch, at }: { data: Se
     if (!watch) return;
     setPair(watch.pair); setFocus(null); setSpeed(2); setT(Math.min(t1, watch.t)); setPlaying(true);
   }, [watch, t1]);
-  useEffect(() => { if (at != null) { setT(Math.max(startTime(data), Math.min(t1, at))); setSpeed(1); setPlaying(true); } }, [at, data, t1]);
-  const [talk, setTalk] = useState(false);
-  const com = useCommentary({ data, slug, moments, t, playing: playing && active, speed, ai, on: talk });
   const jump = (m: Moment) => { setSpeed(2); setT(Math.max(startTime(data), m.t - 6)); setPlaying(true); };
   const name = (what: string) => `${data.meta.event} ${data.meta.year} ${what}`;
   const shareResult = () => { setPlaying(false); setCard({ name: name("result"), draw: (g) => cardResult(g, data) }); };
@@ -148,7 +144,6 @@ export default function Replay({ data, slug, ai, active, watch, at }: { data: Se
         <Tower data={data} cars={cars} focus={focus} onPick={pickFocus} />
         <div className="relative min-h-0 overflow-hidden rounded-2xl bg-[radial-gradient(90%_80%_at_50%_40%,#22222b,#121217_60%,#0d0d11)] ring-1 ring-white/[0.07] max-lg:h-[420px]">
           <TrackMap data={data} cars={cars} t={t} focus={focus} pair={pair} onPick={pickFocus} status={status} />
-          <Subtitle line={com.now} lift={!!pair} />
           {pair && <PairBar data={data} cars={cars} pair={pair} onClose={() => setPair(null)} />}
           <Broadcast data={data} t={t} cars={cars} status={status} onShare={shareResult} />
         </div>
@@ -161,7 +156,7 @@ export default function Replay({ data, slug, ai, active, watch, at }: { data: Se
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
             {side === "moments" && <Moments data={data} moments={moments} err={momentsErr} t={t} onJump={jump} onShareResult={shareResult} onHighlights={() => openClip(null)} onClip={openClip} onShare={(m) => { setPlaying(false); setCard({ name: name(m.title), draw: (g) => cardMoment(g, data, m) }); }} />}
-            <Engineer data={data} slug={slug} t={t} playing={playing} focus={focus} ai={ai} hidden={side !== "engineer"} voice={{ on: talk, setOn: setTalk, list: com.list, name: com.voice, setName: com.setVoice }} />
+            <Engineer data={data} slug={slug} t={t} playing={playing} focus={focus} ai={ai} hidden={side !== "engineer"} />
             {side === "driver" && <DriverPanel data={data} slug={slug} t={t} cars={cars} focus={focus} onPick={pickFocus} />}
             {side === "control" && <RaceControl data={data} t={t} />}
           </div>

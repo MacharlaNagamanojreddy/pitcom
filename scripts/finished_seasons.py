@@ -16,6 +16,11 @@ for year in range(2018, int(sys.argv[1]) + 1):
     st = season.standings(year)
     if not st or not st["drivers"] or "podiums" not in st["drivers"][0]:
         sys.exit(f"{year} didn't load: {season._errors}")
+    if year == 2018:    # the source adds back the 59 points Force India lost when it changed hands mid-season
+        next(c for c in st["constructors"] if c["team"] == "Force India")["points"] = 52.0
+        st["constructors"].sort(key=lambda c: -c["points"])
+        for i, c in enumerate(st["constructors"]):
+            c["pos"] = i + 1
     out[str(year)] = st
     print(year, [(d["code"], d["points"], d["podiums"], d["poles"]) for d in st["drivers"][:3]])
     time.sleep(5)
