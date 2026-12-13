@@ -100,7 +100,7 @@ export default function TrackMap(props: Props) {
       }
 
       const show = p.cars.filter((c) => !c.out || t - (data.retire_t[c.code] ?? 0) <= 20);
-      const hi = p.pair ?? (p.focus ? [p.focus] : []);
+      const hi: string[] = p.pair ?? (p.focus ? [p.focus] : []);
       const place: Record<string, [number, number]> = {};
       for (const c of show) place[c.code] = P(...posAt(data, c.code, t));
 

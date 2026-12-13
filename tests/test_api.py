@@ -41,7 +41,7 @@ def test_strategy_rejects_stop_after_last_lap(race):
 
 def test_spa_is_served():
     r = client.get("/")
-    if r.status_code == 404:
+    if r.status_code == 404 or "not built" in r.text:
         pytest.skip("Front end not built")
     assert "<div id=\"root\"" in r.text
 
