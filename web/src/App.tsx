@@ -38,10 +38,18 @@ function wantsIntro() {
   return true;
 }
 const showIntro = wantsIntro();
+const LAUNCH = !location.hash;      // opened fresh: go straight to the featured race
+
+/** The newest race on this Mac. */
+async function featured(): Promise<string | null> {
+  const races = (await api.library()).sessions.filter((s) => s.race).sort((a, b) => b.year - a.year || b.round - a.round);
+  return races[0]?.slug ?? null;
+}
 
 export default function App() {
   const hash = useHash();
   const [status, setStatus] = useState<AppStatus | null>(null);
+  const [auto, setAuto] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
   const [intro, setIntro] = useState(showIntro);
   const endIntro = useCallback(() => setIntro(false), []);
@@ -60,8 +68,13 @@ export default function App() {
   }, []);
 
   const m = hash.match(/^#\/s\/([\w-]+)(?:\/(\w+))?/);
-  const route = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const page = m ? "session" : route === "" ? "home" : ["settings", "schedule", "standings", "replays"].includes(route) ? route : "missing";
+  const raw = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+  const route = raw === "home" ? "" : raw === "" && LAUNCH && !hash ? "race" : raw;
+  const page = m ? "session" : route === "" ? "home" : ["settings", "schedule", "standings", "replays", "race"].includes(route) ? route : "missing";
+  useEffect(() => {
+    if (page !== "race") return;
+    featured().catch(() => null).then((slug) => { if (slug) { setAuto(slug); location.replace(`#/s/${slug}/replay`); } else location.replace("#/home"); });
+  }, [page]);
   useEffect(() => {
     const names: Record<string, string> = { settings: "Settings", schedule: "Schedule", standings: "Standings", replays: "Replays", missing: "Not found" };
     if (page !== "session") document.title = names[page] ? `${names[page]} · Pitcom` : "Pitcom";
@@ -72,7 +85,7 @@ export default function App() {
       {intro && <Intro onDone={endIntro} />}
       <header className="sticky top-0 z-30 bg-bg/75 shadow-[0_1px_0_rgba(255,255,255,.06)] backdrop-blur-2xl">
         <div className="mx-auto flex max-w-[1520px] items-center gap-4 px-8 py-3">
-          <a className="flex items-center gap-2 no-underline" href="#/">
+          <a className="flex items-center gap-2 no-underline" href="#/race">
             <Logo size={30} />
             <span className="font-display text-xl font-bold tracking-tight">Pitcom</span>
           </a>
@@ -87,7 +100,7 @@ export default function App() {
         </div>
       </header>
       <ErrorBoundary resetKey={hash}>
-        {page === "session" && m && <SessionView key={m[1]} slug={m[1]} tab={m[2] ?? "replay"} status={status} />}
+        {page === "session" && m && <SessionView key={m[1]} slug={m[1]} tab={m[2] ?? "replay"} status={status} autoplay={auto === m[1] && !intro} />}
         {page === "settings" && <Settings onChange={refresh} />}
         {page === "home" && <HomeDash status={status} />}
         {page === "schedule" && <Schedule />}
@@ -100,18 +113,18 @@ export default function App() {
   );
 }
 
-const NAV: [string, string][] = [["home", "Home"], ["schedule", "Schedule"], ["replays", "Replays"], ["standings", "Standings"]];
+const NAV: [string, string][] = [["race", "Race"], ["home", "Home"], ["schedule", "Schedule"], ["replays", "Replays"], ["standings", "Standings"]];
 
 function NavPills({ page }: { page: string }) {
-  const idx = NAV.findIndex(([p]) => p === page || (page === "session" && p === "replays"));
+  const idx = NAV.findIndex(([p]) => p === page || (page === "session" && p === "race"));
   return (
-    <nav className="relative grid grid-cols-4 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10">
+    <nav className="relative grid grid-cols-5 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10">
       {idx >= 0 && (
         <span className="absolute inset-y-1 rounded-full bg-white/10 ring-1 ring-white/10 transition-all duration-300 ease-out"
-          style={{ left: `calc(${idx * 25}% + 4px)`, width: "calc(25% - 8px)" }} />
+          style={{ left: `calc(${idx * 20}% + 4px)`, width: "calc(20% - 8px)" }} />
       )}
       {NAV.map(([p, l], i) => (
-        <a key={p} href={p === "home" ? "#/" : `#/${p}`}
+        <a key={p} href={`#/${p}`}
           className={cn("relative z-10 px-4 py-1.5 text-center text-[13px] font-semibold no-underline transition-colors sm:px-5", i === idx ? "text-text" : "text-muted hover:text-text")}>
           {l}
         </a>

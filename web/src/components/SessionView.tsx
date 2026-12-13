@@ -4,7 +4,6 @@ import { api } from "../lib/api";
 import { cn } from "../lib/cn";
 import type { SessionData } from "../lib/types";
 import Analysis from "./Analysis";
-import Ghost from "./Ghost";
 import BattleView from "./BattleView";
 import Replay, { type Watch } from "./Replay";
 import StrategyLab from "./StrategyLab";
@@ -14,10 +13,9 @@ const TABS = [
   { id: "analysis", label: "Laps & tyres" },
   { id: "strategy", label: "Strategy lab", raceOnly: true },
   { id: "battle", label: "Battle", raceOnly: true },
-  { id: "ghost", label: "Ghost lap" },
 ];
 
-export default function SessionView({ slug, tab: wantedTab, status }: { slug: string; tab: string; status: AppStatus | null }) {
+export default function SessionView({ slug, tab: wantedTab, status, autoplay }: { slug: string; tab: string; status: AppStatus | null; autoplay: boolean }) {
   const [data, setData] = useState<SessionData | null>(null);
   const [watch, setWatch] = useState<Watch | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -62,12 +60,11 @@ export default function SessionView({ slug, tab: wantedTab, status }: { slug: st
       </div>
       {/* Stays mounted so switching tabs keeps your place in the race. */}
       <div className={tab === "replay" ? "contents" : "hidden"}>
-        <Replay data={data} slug={slug} ai={!!status?.ai} active={tab === "replay"} watch={watch} />
+        <Replay data={data} slug={slug} ai={!!status?.ai} active={tab === "replay"} watch={watch} autoplay={autoplay} ghostOpen={wantedTab === "ghost"} />
       </div>
       {tab === "analysis" && <Analysis data={data} />}
       {tab === "strategy" && data.meta.race && <StrategyLab data={data} slug={slug} />}
       {tab === "battle" && data.meta.race && <BattleView data={data} onWatch={(pair, t) => { setWatch((w) => ({ pair, t, n: (w?.n ?? 0) + 1 })); location.hash = `#/s/${slug}/replay`; }} />}
-      {tab === "ghost" && <Ghost data={data} slug={slug} />}
     </div>
   );
 }

@@ -36,6 +36,7 @@ const raw = (body?: Blob): RequestInit => ({ method: "POST", headers: { "Content
 const q = encodeURIComponent;
 
 export const api = {
+  radioLines: (slug: string, code: string, lines: string[]) => req<{ lines: string[] }>(`/api/sessions/${slug}/radio/${code}`, post({ lines })),
   moments: (slug: string) => req<{ moments: Moment[] }>(`/api/sessions/${slug}/moments`),
   savePng: (name: string, b: Blob) => req<{ path: string }>(`/api/share/png?name=${q(name)}`, raw(b)),
   copyPng: (b: Blob) => req<{ ok: boolean }>("/api/share/copy", raw(b)),

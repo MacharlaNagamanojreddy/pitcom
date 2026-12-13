@@ -170,3 +170,9 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------------------------------------------------------------- Team radio */
+.radio-in { animation: radio-in .35s cubic-bezier(.16,.9,.2,1); }
+.radio-bar { animation: radio-bar .55s ease-in-out infinite alternate; transform-origin: center; }
+@keyframes radio-in { from { opacity: 0; transform: translateX(40px); } }
+@keyframes radio-bar { from { transform: scaleY(.25); } }

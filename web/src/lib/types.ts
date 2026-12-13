@@ -132,6 +132,7 @@ export interface SimResult {
   delta_s: number;
   cumulative_delta: number[];
   legal: boolean;
+  model?: { pit_loss_s: number };
   actual_position?: number;
   projected_position?: number;
   projected_order?: string[];

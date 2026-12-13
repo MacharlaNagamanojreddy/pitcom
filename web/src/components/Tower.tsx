@@ -4,14 +4,14 @@ import Tyre from "./Tyre";
 import { fmtGap, fmtLap, type CarState } from "../lib/replay";
 import type { SessionData } from "../lib/types";
 
-export default function Tower({ data, cars, focus, onPick }: {
-  data: SessionData; cars: CarState[]; focus: string | null; onPick: (c: string) => void;
+export default function Tower({ data, cars, focus, onPick, hot, flash }: {
+  data: SessionData; cars: CarState[]; focus: string | null; onPick: (c: string) => void; hot: Set<string>; flash: Record<string, "up" | "down">;
 }) {
   const race = data.meta.race;
   const fastest = cars.reduce<CarState | null>((m, c) => (c.best && (!m || !m.best || c.best < m.best) ? c : m), null);
   const cols = cn("grid items-center gap-1", race ? "grid-cols-[24px_minmax(0,1fr)_60px_50px_40px]" : "grid-cols-[24px_minmax(0,1fr)_62px_60px_40px]");
   return (
-    <div className="overflow-auto rounded-2xl bg-[#111116] ring-1 ring-white/[0.07] max-lg:max-h-[420px]">
+    <div className="overflow-auto rounded-2xl bg-[#111116]/80 ring-1 ring-white/[0.07] max-lg:max-h-[420px]">
       <div className={cn(cols, "sticky top-0 z-10 border-b border-line bg-panel px-2.5 py-2 text-[10px] font-bold tracking-widest text-dim")}>
         <span>POS</span><span>DRIVER</span><span className="text-right">{race ? "GAP" : "BEST"}</span>
         <span className="text-right">{race ? "INT" : "LAST"}</span><span>TYRE</span>
@@ -27,7 +27,9 @@ export default function Tower({ data, cars, focus, onPick }: {
               className={cn(
                 cols,
                 "absolute inset-x-0 h-[30px] cursor-pointer border-l-[3px] px-2.5 text-[13px] transition-transform duration-200 ease-out hover:bg-white/[0.03]",
-                focused ? "border-white bg-white/[0.08]" : "border-transparent",
+                focused ? "border-white bg-white/[0.08]" : hot.has(c.code) ? "border-[#ff9a3d] bg-[#ff9a3d]/[0.09]" : "border-transparent",
+                flash[c.code] === "up" && "animate-[flash-up_1s_ease-out]",
+                flash[c.code] === "down" && "animate-[flash-down_1s_ease-out]",
                 c.out && "opacity-40",
               )}
               style={{ transform: `translateY(${(c.pos - 1) * 30}px)` }}
@@ -47,7 +49,7 @@ export default function Tower({ data, cars, focus, onPick }: {
                 )}
               </span>
               <span className="num text-right text-xs">{fmtGap(c, race)}</span>
-              <span className="num text-right text-xs text-dim">
+              <span className={cn("num text-right text-xs", hot.has(c.code) && c.interval != null && c.interval < 1 ? "font-bold text-[#ff9a3d]" : "text-dim")}>
                 {race ? (c.interval != null && c.interval >= 0 && c.pos > 1 && !c.out ? `+${c.interval.toFixed(1)}` : "") : fmtLap(c.last)}
               </span>
               <span className="flex items-center gap-1 text-[11px]">

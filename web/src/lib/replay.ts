@@ -165,3 +165,29 @@ export function fitter(xs: number[], ys: number[], w: number, h: number, pad: nu
   const ox = (w - (maxX - minX) * s) / 2, oy = (h - (maxY - minY) * s) / 2;
   return (x: number, y: number): [number, number] => [ox + (x - minX) * s, h - (oy + (y - minY) * s)];
 }
+
+/** Where a car is at any instant: a smooth curve through the samples, so it moves at the screen's frame rate. */
+export function posAt(d: SessionData, code: string, t: number): [number, number] {
+  const s = d.samples[code], n = d.meta.n, { i, a } = index(d, t);
+  const k = (v: number) => Math.max(0, Math.min(n - 1, v));
+  const A = k(i - 1), C = k(i + 1), D = k(i + 2);
+  const curve = (v: number[]) => {
+    const p0 = v[A], p1 = v[i], p2 = v[C], p3 = v[D];
+    return p1 + 0.5 * a * (p2 - p0 + a * (2 * p0 - 5 * p1 + 4 * p2 - p3 + a * (3 * (p1 - p2) + p3 - p0)));
+  };
+  return [curve(s.x), curve(s.y)];
+}
+
+export interface Fight { ahead: string; behind: string; gap: number; pos: number }
+
+/** Cars racing within a second of each other, best position first. */
+export function fights(d: SessionData, cars: CarState[], t: number, within = 1): Fight[] {
+  if (!d.meta.race || t < 100 || !["1", "2"].includes(statusAt(d, t))) return [];
+  const out: Fight[] = [];
+  for (let k = 1; k < cars.length; k++) {
+    const p = cars[k - 1], q = cars[k];
+    if ([p, q].some((c) => c.pit || c.out || c.finished) || q.interval == null || q.interval >= within) continue;
+    out.push({ ahead: p.code, behind: q.code, gap: q.interval, pos: p.pos });
+  }
+  return out;
+}

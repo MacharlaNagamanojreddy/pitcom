@@ -239,6 +239,24 @@ class Engineer:
                   + json.dumps({"new_events": [e["text"] for e in events][:6], "race": state}, separators=(",", ":")))
         return self._call(self._system(persona, focus), [{"role": "user", "content": prompt}], 2000)
 
+    def radio_lines(self, data: dict, code: str, lines: list) -> Optional[list]:
+        """The plain radio calls to one driver, reworded the way a race engineer would say them."""
+        out: list = []
+        for k in range(0, len(lines), 40):
+            part = lines[k:k + 40]
+            prompt = (f"Reword each call as a race engineer would say it on the radio to {data['drivers'][code]['last']}: calm, short, natural to hear, "
+                      "at most 20 words. Keep every fact, name and number exactly, add none, and keep the order. Never use he, she, him, her or his. "
+                      f"Reply with only a JSON array of exactly {len(part)} strings.\n" + json.dumps(part, ensure_ascii=False))
+            text = self._call(PERSONAS["engineer"], [{"role": "user", "content": prompt}], 8000)
+            try:
+                got = json.loads(text[text.index("["):text.rindex("]") + 1]) if text else None
+            except ValueError:
+                got = None
+            if not isinstance(got, list) or len(got) != len(part) or not all(isinstance(g, str) and 0 < len(g) < 300 for g in got):
+                return None
+            out += got
+        return out
+
     def ask(self, data: dict, t: float, question: str, focus=None, persona="engineer", history=None) -> dict:
         state = race_state(data, t, focus)
         user = (f"Session state right now:\n{json.dumps(state, separators=(',', ':'))}\n\n"

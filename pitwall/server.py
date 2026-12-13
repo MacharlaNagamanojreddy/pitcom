@@ -449,6 +449,38 @@ def radio(slug: str, body: RadioBody):
     return {"text": engineer().radio(data, body.t, body.events[:6], body.focus, body.persona)}
 
 
+class RadioLines(BaseModel):
+    lines: list[str] = Field(max_length=200)
+
+
+@app.post("/api/sessions/{slug}/radio/{code}")
+def radio_lines(slug: str, code: str, body: RadioLines):
+    """One driver's radio calls in Claude's words, kept on disk so each is only written once."""
+    import hashlib
+    import json as _json
+    data = _require(slug)
+    if code not in data["drivers"]:
+        raise HTTPException(400, f"Unknown driver {code}")
+    lines = [x[:300] for x in body.lines]
+    if not lines or not engineer().available:
+        return {"lines": []}
+    folder = os.path.join(config.home_dir(), "radio-cache")
+    key = hashlib.sha256(_json.dumps(lines).encode()).hexdigest()[:16]
+    path = os.path.join(folder, f"{slug}-{code}-{key}.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return {"lines": _json.load(f)}
+    except (OSError, ValueError):
+        pass
+    got = engineer().radio_lines(data, code, lines)
+    if not got:
+        return {"lines": []}
+    os.makedirs(folder, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        _json.dump(got, f, ensure_ascii=False)
+    return {"lines": got}
+
+
 @app.get("/api/sessions/{slug}/story")
 def story(slug: str):
     return engineer().story(_require(slug))
