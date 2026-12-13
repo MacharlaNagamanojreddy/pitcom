@@ -9,12 +9,23 @@
 ![React](https://img.shields.io/badge/React-TypeScript-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![macOS](https://img.shields.io/badge/macOS-app%20%2B%20dmg-000000?style=flat-square&logo=apple&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-76%20passed-2ea44f?style=flat-square)
 
 [What it does](#what-it-does) · [How it works](#how-it-works) · [Mac app](#mac-app) · [Run from source](#setup-run-from-source) · [Developing](#developing)
 
 </div>
 
 Pitcom reads real timing data with [FastF1](https://docs.fastf1.dev), turns each session into a compact replay file, and serves a web app on your own computer.
+
+## Results at a glance
+
+| | |
+|---|---|
+| **Backend tests** | **76 passed, 3 skipped** (`python -m pytest`, about 27 s) covering the replay engine, strategy simulator, standings, race radio, sharing and the API |
+| **Runs on** | Your own computer: a FastAPI back end and a React/TypeScript front end, as a macOS app or from source |
+| **Data** | Real timing data through FastF1, compiled into compact replay files |
+
+Counts are from a run on the author's Mac. See [Developing](#developing) to run them yourself.
 
 ## How it works
 
