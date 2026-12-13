@@ -144,3 +144,7 @@ Layout:
 ## Credits
 
 Pitcom uses FastF1 for data. It is unofficial and not associated with Formula 1 companies. F1, FORMULA ONE and related marks are trademarks of Formula One Licensing B.V.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Macharla Naga Manoj Reddy.
