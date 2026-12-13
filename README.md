@@ -1,8 +1,31 @@
+<div align="center">
+
 # Pitcom
 
-Replay any Formula 1 session in your browser, with an AI race engineer, a strategy simulator and ghost-lap comparisons.
+**Replay any Formula 1 session in your browser, with an AI race engineer, a pit-strategy simulator and ghost-lap comparisons.**
 
-Pitcom is a brand-new app. It reads real timing data with [FastF1](https://docs.fastf1.dev), turns each session into a compact replay file, and serves a web app on your own computer.
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-TypeScript-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![macOS](https://img.shields.io/badge/macOS-app%20%2B%20dmg-000000?style=flat-square&logo=apple&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)
+
+[What it does](#what-it-does) · [How it works](#how-it-works) · [Mac app](#mac-app) · [Run from source](#setup-run-from-source) · [Developing](#developing)
+
+</div>
+
+Pitcom reads real timing data with [FastF1](https://docs.fastf1.dev), turns each session into a compact replay file, and serves a web app on your own computer.
+
+## How it works
+
+```mermaid
+flowchart LR
+    F["FastF1<br/>timing data"] --> E["Engine<br/>replay builder, events,<br/>strategy model, ghost laps"]
+    E --> R[("Replay files<br/>data/")]
+    R --> S["FastAPI server"]
+    AI["AI race engineer<br/>(Claude)"] <--> S
+    S --> W["React + TypeScript<br/>web app"]
+```
 
 ## What it does
 
@@ -21,7 +44,8 @@ Pitcom is a brand-new app. It reads real timing data with [FastF1](https://docs.
 Build a double-click **Pitcom.app** (and a `.dmg` installer) on your Mac:
 
 ```bash
-cd f1-pitwall
+git clone https://github.com/MacharlaNagamanojreddy/pitcom.git
+cd pitcom
 ./scripts/build_mac.sh
 ```
 
@@ -34,7 +58,8 @@ The app keeps its data in `~/Library/Application Support/Pitcom` and comes with 
 Needs Python 3.10 or newer.
 
 ```bash
-cd f1-pitwall
+git clone https://github.com/MacharlaNagamanojreddy/pitcom.git
+cd pitcom
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 ```
